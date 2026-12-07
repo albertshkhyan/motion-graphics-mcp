@@ -1,0 +1,37 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ],
+  "references": [
+    {
+      "path": "../../packages/scene-schema"
+    },
+    {
+      "path": "../../packages/timeline"
+    },
+    {
+      "path": "../../packages/animation-engine"
+    },
+    {
+      "path": "../../packages/renderers"
+    },
+    {
+      "path": "../../packages/core"
+    },
+    {
+      "path": "../../integrations/ffmpeg"
+    },
+    {
+      "path": "../../packages/asset-manager"
+    }
+  ]
+}

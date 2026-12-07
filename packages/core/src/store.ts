@@ -1,0 +1,120 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseProject, SCENE_SPEC_VERSION, type Project } from '@motion-graphics-mcp/scene-schema';
+import { MgmError } from './errors.js';
+
+export const PROJECT_FILE = 'project.mgm.json';
+export const META_DIR = '.mgm';
+const HISTORY_LIMIT = 200;
+
+export interface HistoryEntry {
+  revision: number;
+  message: string;
+  timestamp: string;
+  file: string;
+}
+
+export function projectFile(dir: string): string {
+  return path.join(dir, PROJECT_FILE);
+}
+
+export function isProjectDir(dir: string): boolean {
+  return fs.existsSync(projectFile(dir));
+}
+
+/** Read, migrate and validate a project from disk. */
+export function loadProject(dir: string): Project {
+  const file = projectFile(dir);
+  if (!fs.existsSync(file)) {
+    throw new MgmError('NOT_FOUND', `No ${PROJECT_FILE} in ${dir}`, { hint: 'Call create_project first, or pass the directory that contains project.mgm.json.' });
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new MgmError('INVALID_INPUT', `${file} is not valid JSON`, { cause: err, hint: 'Restore a previous revision with restore_project_revision.' });
+  }
+  const migrated = migrate(raw);
+  const parsed = parseProject(migrated);
+  if (!parsed.ok) {
+    throw new MgmError('INVALID_INPUT', `${file} does not match SceneSpec ${SCENE_SPEC_VERSION}`, { details: parsed.issues.slice(0, 30) });
+  }
+  return parsed.project;
+}
+
+/** Schema migrations live here. v1.0.0 is the first public version. */
+function migrate(raw: unknown): unknown {
+  if (raw && typeof raw === 'object' && 'specVersion' in raw) {
+    const v = (raw as { specVersion: unknown }).specVersion;
+    if (v !== SCENE_SPEC_VERSION) {
+      throw new MgmError('UNSUPPORTED_FEATURE', `SceneSpec version ${String(v)} is not supported (expected ${SCENE_SPEC_VERSION})`);
+    }
+  }
+  return raw;
+}
+
+function atomicWrite(file: string, data: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, data, 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+/**
+ * Persist a project. Every save bumps the revision and stores a snapshot in .mgm/history,
+ * making all edits non-destructive (any revision can be restored).
+ */
+export function saveProject(dir: string, project: Project, message: string, now: () => Date = () => new Date()): Project {
+  const parsed = parseProject(project);
+  if (!parsed.ok) {
+    throw new MgmError('INVALID_INPUT', 'Refusing to save an invalid project', { details: parsed.issues.slice(0, 30) });
+  }
+  const next: Project = { ...parsed.project, revision: project.revision + 1, updatedAt: now().toISOString() };
+  const json = JSON.stringify(next, null, 2) + '\n';
+  atomicWrite(projectFile(dir), json);
+  const histDir = path.join(dir, META_DIR, 'history');
+  const histFile = path.join(histDir, `r${String(next.revision).padStart(6, '0')}.json`);
+  atomicWrite(histFile, JSON.stringify({ revision: next.revision, message, timestamp: next.updatedAt, project: next }));
+  pruneHistory(histDir);
+  return next;
+}
+
+function pruneHistory(histDir: string): void {
+  const files = fs.readdirSync(histDir).filter((f) => /^r\d+\.json$/.test(f)).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - HISTORY_LIMIT))) fs.rmSync(path.join(histDir, f), { force: true });
+}
+
+export function listHistory(dir: string): HistoryEntry[] {
+  const histDir = path.join(dir, META_DIR, 'history');
+  if (!fs.existsSync(histDir)) return [];
+  return fs
+    .readdirSync(histDir)
+    .filter((f) => /^r\d+\.json$/.test(f))
+    .sort()
+    .map((f) => {
+      const data = JSON.parse(fs.readFileSync(path.join(histDir, f), 'utf8')) as { revision: number; message: string; timestamp: string };
+      return { revision: data.revision, message: data.message, timestamp: data.timestamp, file: f };
+    });
+}
+
+export function readRevision(dir: string, revision: number): Project {
+  const file = path.join(dir, META_DIR, 'history', `r${String(revision).padStart(6, '0')}.json`);
+  if (!fs.existsSync(file)) throw new MgmError('NOT_FOUND', `Revision ${revision} not found`, { hint: 'Use get_project_status to list available revisions.' });
+  const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { project: unknown };
+  const parsed = parseProject(data.project);
+  if (!parsed.ok) throw new MgmError('INVALID_INPUT', `Revision ${revision} is corrupted`, { details: parsed.issues });
+  return parsed.project;
+}
+
+/** Append a structured activity record (consumed by the studio's activity log). */
+export function appendActivity(dir: string, entry: Record<string, unknown>): void {
+  const file = path.join(dir, META_DIR, 'activity.jsonl');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n');
+}
+
+export function ensureProjectDirs(dir: string): void {
+  for (const sub of ['assets', 'renders', 'reports', path.join(META_DIR, 'history'), path.join(META_DIR, 'cache')]) {
+    fs.mkdirSync(path.join(dir, sub), { recursive: true });
+  }
+}

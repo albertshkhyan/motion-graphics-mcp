@@ -1,0 +1,124 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+// End-to-end: spawn the built server binary and talk MCP over stdio, like Claude Code or Cursor do.
+const repo = path.resolve(import.meta.dirname, '../..');
+const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'mgm-mcp-'));
+let client: Client;
+let stderr = '';
+
+type Envelope = { ok: boolean; data?: any; warnings?: string[]; error?: { code: string; message: string; hint?: string } };
+async function call(name: string, args: Record<string, unknown> = {}): Promise<Envelope & { images: number; isError: boolean }> {
+  const r = await client.callTool({ name, arguments: args }, undefined, { timeout: 120_000 });
+  const content = r.content as Array<{ type: string }>;
+  return { ...(r.structuredContent as Envelope), images: content.filter((c) => c.type === 'image').length, isError: !!r.isError };
+}
+
+beforeAll(async () => {
+  const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(repo, 'apps/mcp-server/dist/index.js'), '--root', ws], stderr: 'pipe', env: { ...process.env, MGM_LOG_LEVEL: 'debug' } as Record<string, string> });
+  transport.stderr?.on('data', (d: Buffer) => (stderr += d.toString()));
+  client = new Client({ name: 'integration-test', version: '0' });
+  await client.connect(transport);
+});
+
+afterAll(async () => {
+  await client?.close();
+  fs.rmSync(ws, { recursive: true, force: true });
+});
+
+describe('MCP server over stdio', () => {
+  it('lists every tool with an input schema, output schema and description', async () => {
+    const { tools } = await client.listTools();
+    const names = tools.map((t) => t.name);
+    for (const required of ['create_project', 'open_project', 'inspect_project', 'save_project', 'duplicate_project', 'get_project_status', 'create_scene', 'update_scene', 'duplicate_scene', 'remove_scene', 'set_scene_transition', 'add_layer', 'update_layer', 'remove_layer', 'group_layers', 'set_layer_parent', 'reorder_layers', 'add_keyframe', 'update_keyframe', 'remove_keyframe', 'set_easing', 'create_motion_path', 'morph_shape', 'apply_animation_preset', 'create_particle_system', 'animate_character', 'animate_text', 'synchronize_audio', 'preview_scene', 'render_frame', 'render_frame_range', 'render_video', 'get_render_progress', 'cancel_render', 'generate_contact_sheet', 'export_project', 'capture_frame', 'compare_frames', 'inspect_animation', 'detect_clipping', 'detect_missing_assets', 'validate_timeline', 'analyze_motion', 'generate_qa_report', 'list_renderers', 'list_capabilities', 'list_presets', 'get_renderer_status', 'check_dependencies', 'get_export_compatibility', 'list_motion_principles']) {
+      expect(names, required).toContain(required);
+    }
+    for (const t of tools) {
+      expect(t.description!.length, t.name).toBeGreaterThan(20);
+      expect(t.inputSchema.type).toBe('object');
+      expect(t.outputSchema?.type).toBe('object');
+    }
+  });
+
+  it('creates a project, builds and animates a scene, renders a verified MP4 with a preview', async () => {
+    expect((await call('create_project', { name: 'Integration', width: 320, height: 180, fps: 24, duration: 1 })).ok).toBe(true);
+    const shape = await call('add_layer', { type: 'shape', layer: { id: 'dot', shape: { kind: 'ellipse', width: 40, height: 40 }, fill: '#22d3ee' } });
+    expect(shape.data.transform.position).toEqual([160, 90]);
+    expect((await call('animate_property', { layerId: 'dot', property: 'transform.position', keyframes: [{ time: 0, value: [40, 90] }, { time: 0.9, value: [280, 90] }] })).ok).toBe(true);
+    expect((await call('set_easing', { layerId: 'dot', property: 'transform.position', all: true, easing: { type: 'spring', stiffness: 180, damping: 12, mass: 1, velocity: 0 } })).ok).toBe(true);
+    expect((await call('apply_animation_preset', { presetId: 'fade-in', layerId: 'dot' })).ok).toBe(true);
+
+    const preview = await call('preview_scene', { count: 4 });
+    expect(preview.ok).toBe(true);
+    expect(preview.images).toBe(1);
+
+    const render = await call('render_video', { format: 'mp4' });
+    expect(render.ok).toBe(true);
+    expect(render.images).toBe(1);
+    expect(render.data.verification.ok).toBe(true);
+    expect(render.data.verification.decodedFrames).toBe(24);
+    expect(render.data.verification.probe.codec).toBe('h264');
+    expect(fs.existsSync(render.data.output)).toBe(true);
+    expect(fs.existsSync(render.data.preview)).toBe(true);
+
+    // Refuses to overwrite without explicit permission.
+    const again = await call('render_video', { format: 'mp4', output: render.data.output });
+    expect(again.error?.code).toBe('CONFIRMATION_REQUIRED');
+  });
+
+  it('runs async renders as jobs with progress', async () => {
+    const started = await call('render_video', { format: 'webm', wait: false, scale: 0.5 });
+    expect(started.data.jobId).toBeTruthy();
+    let status = '';
+    for (let i = 0; i < 200 && !['completed', 'failed', 'cancelled'].includes(status); i++) {
+      status = (await call('get_render_progress', { jobId: started.data.jobId })).data.status;
+      if (status !== 'completed') await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(status).toBe('completed');
+    const job = await call('get_render_progress', { jobId: started.data.jobId });
+    expect(job.data.result.verification.ok).toBe(true);
+  });
+
+  it('keeps edits non-destructive and requires confirmation for destructive tools', async () => {
+    const before = (await call('inspect_project')).data.revision;
+    const refused = await call('remove_layer', { layerId: 'dot' });
+    expect(refused.isError).toBe(true);
+    expect(refused.error?.code).toBe('CONFIRMATION_REQUIRED');
+    expect((await call('remove_layer', { layerId: 'dot', confirm: true })).ok).toBe(true);
+    const restored = await call('restore_project_revision', { revision: before });
+    expect(restored.ok).toBe(true);
+    expect(JSON.stringify(restored.data.compositions[0].layers)).toContain('"dot"');
+  });
+
+  it('returns structured, actionable errors', async () => {
+    const outside = await call('open_project', { project: '../../' });
+    expect(outside.error?.code).toBe('PATH_OUTSIDE_WORKSPACE');
+    expect(outside.error?.hint).toMatch(/--root/);
+    const badLayer = await call('add_keyframe', { layerId: 'nope', property: 'opacity', time: 0, value: 1 });
+    expect(badLayer.error?.code).toBe('NOT_FOUND');
+    expect(badLayer.error?.hint).toMatch(/dot/);
+    const badPreset = await call('apply_animation_preset', { presetId: 'does-not-exist' });
+    expect(badPreset.error?.hint).toMatch(/logo-reveal/);
+    const planned = await call('get_renderer_status', { renderer: 'blender' });
+    expect(planned.error?.code).toBe('UNSUPPORTED_FEATURE');
+  });
+
+  it('runs QA and reports compatibility for React Native targets honestly', async () => {
+    expect((await call('validate_timeline')).data.ok).toBe(true);
+    const qa = await call('generate_qa_report');
+    expect(qa.data.score).toBeGreaterThan(0);
+    expect(fs.existsSync(qa.data.markdown)).toBe(true);
+    const compat = await call('get_export_compatibility');
+    const rn = compat.data.platforms.find((p: { platform: string }) => p.platform === 'react-native-reanimated');
+    expect(rn).toBeTruthy();
+    expect(rn.exporterAvailable).toBe(false);
+  });
+
+  it('never writes logs to stdout (MCP channel stays clean) and logs to stderr', () => {
+    expect(stderr).toMatch(/"msg":"ready"/);
+  });
+});

@@ -1,0 +1,37 @@
+{
+  "name": "@motion-graphics-mcp/cli",
+  "version": "0.1.0",
+  "description": "mgm command-line interface for the motion graphics engine",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@motion-graphics-mcp/scene-schema": "0.1.0",
+    "@motion-graphics-mcp/core": "0.1.0",
+    "@motion-graphics-mcp/renderers": "0.1.0",
+    "@motion-graphics-mcp/ffmpeg": "0.1.0",
+    "@motion-graphics-mcp/visual-qa": "0.1.0",
+    "@motion-graphics-mcp/presets": "0.1.0",
+    "@motion-graphics-mcp/exporters": "0.1.0",
+    "@motion-graphics-mcp/animation-engine": "0.1.0",
+    "@motion-graphics-mcp/renderer-sdk": "0.1.0",
+    "@motion-graphics-mcp/asset-manager": "0.1.0",
+    "@motion-graphics-mcp/motion-design": "0.1.0"
+  },
+  "bin": {
+    "mgm": "./dist/index.js"
+  }
+}

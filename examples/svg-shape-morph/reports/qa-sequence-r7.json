@@ -1,0 +1,153 @@
+{
+  "project": "SVG Shape Morph",
+  "target": "sequence",
+  "timeline": [],
+  "assets": [],
+  "clipping": [],
+  "motion": {
+    "target": "sequence",
+    "fps": 60,
+    "duration": 5,
+    "width": 1280,
+    "height": 720,
+    "sampleStep": 1,
+    "layers": [
+      {
+        "layerId": "circle-star-heart-custom",
+        "visibleFrom": 0.6166666666666667,
+        "visibleTo": 4.983333333333333,
+        "totalDistance": 297.15781677475877,
+        "peakSpeed": 4285.414976405435,
+        "peakSpeedRelative": 2.918017859267308,
+        "peakScaleRate": 32.10644423270213,
+        "movements": [
+          {
+            "start": 0.6166666666666667,
+            "end": 1.95,
+            "duration": 1.3333333333333333,
+            "distance": 297.05281677475875,
+            "peakSpeed": 4285.414976405435,
+            "startAbruptness": 0.02534176983977626,
+            "endAbruptness": 0.0008400586687211262,
+            "speedVariation": 3.2202954104399057,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "morph",
+        "visibleFrom": 0.016666666666666666,
+        "visibleTo": 4.983333333333333,
+        "totalDistance": 259.548446147919,
+        "peakSpeed": 427.94290488542293,
+        "peakSpeedRelative": 0.29139419311261905,
+        "peakScaleRate": 77.89225552546642,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 3.0166666666666666,
+            "duration": 2.6166666666666667,
+            "distance": 205.03857004585012,
+            "peakSpeed": 427.94290488542293,
+            "startAbruptness": 0.015504188481977299,
+            "endAbruptness": 0.008612116220254795,
+            "speedVariation": 0.9868425324239585,
+            "overshoot": true
+          },
+          {
+            "start": 3.1,
+            "end": 3.683333333333333,
+            "duration": 0.583333333333333,
+            "distance": 53.35320142062146,
+            "peakSpeed": 297.5833541287545,
+            "startAbruptness": 0.21056429317582223,
+            "endAbruptness": 0.011376161193280821,
+            "speedVariation": 0.9262531248320355,
+            "overshoot": true
+          },
+          {
+            "start": 3.7,
+            "end": 3.8833333333333333,
+            "duration": 0.18333333333333313,
+            "distance": 0.7517391054212993,
+            "peakSpeed": 4.932439748037538,
+            "startAbruptness": 0.7450119691107384,
+            "endAbruptness": 0.677991911057928,
+            "speedVariation": 0.15288336011203543,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "spring",
+          "easeInOutSine",
+          "easeInOutCubic",
+          "linear"
+        ]
+      }
+    ],
+    "simultaneousStarts": [],
+    "idleSpans": [
+      {
+        "start": 3.8833333333333333,
+        "end": 5
+      }
+    ],
+    "timeToFirstMotion": 0.4
+  },
+  "recommendations": [
+    {
+      "principle": "follow-through",
+      "severity": "suggestion",
+      "layerId": "circle-star-heart-custom",
+      "message": "The 297px move ending at 1.95s stops dead without follow-through",
+      "suggestion": "Add a small overshoot-and-settle with easeOutBack or a spring easing for a livelier landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "circle-star-heart-custom",
+      "message": "Fast movement (2.92 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    }
+  ],
+  "contactSheet": "qa-sequence-r7.png",
+  "renderVerification": {
+    "ok": true,
+    "problems": [],
+    "probe": {
+      "file": "renders/svg-shape-morph.mp4",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "h264",
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "frames": 300,
+      "duration": 5,
+      "pixelFormat": "yuv420p",
+      "hasAlpha": false,
+      "audioCodec": null,
+      "sizeBytes": 252401
+    },
+    "decodedFrames": 300,
+    "expected": {
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "frames": 300
+    }
+  },
+  "generatedAt": "2026-12-07T19:38:59.890Z",
+  "score": 99,
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "recommendations": 2
+  }
+}

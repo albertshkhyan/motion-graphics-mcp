@@ -1,0 +1,49 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts"
+  ],
+  "references": [
+    {
+      "path": "../../packages/scene-schema"
+    },
+    {
+      "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/renderers"
+    },
+    {
+      "path": "../../integrations/ffmpeg"
+    },
+    {
+      "path": "../../packages/visual-qa"
+    },
+    {
+      "path": "../../packages/presets"
+    },
+    {
+      "path": "../../packages/exporters"
+    },
+    {
+      "path": "../../packages/animation-engine"
+    },
+    {
+      "path": "../../packages/renderer-sdk"
+    },
+    {
+      "path": "../../packages/asset-manager"
+    },
+    {
+      "path": "../../packages/motion-design"
+    }
+  ]
+}

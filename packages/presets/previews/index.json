@@ -1,0 +1,212 @@
+[
+  {
+    "id": "fade-in",
+    "frames": 60,
+    "ms": 80,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "fade-out",
+    "frames": 60,
+    "ms": 54,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "slide-in",
+    "frames": 60,
+    "ms": 56,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "pop-in",
+    "frames": 60,
+    "ms": 56,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "bounce-in",
+    "frames": 60,
+    "ms": 51,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "spin-in",
+    "frames": 60,
+    "ms": 58,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "float-loop",
+    "frames": 60,
+    "ms": 58,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "pulse-loop",
+    "frames": 60,
+    "ms": 57,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "wiggle",
+    "frames": 60,
+    "ms": 59,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "draw-on",
+    "frames": 60,
+    "ms": 50,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "text-rise",
+    "frames": 60,
+    "ms": 68,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "text-slam",
+    "frames": 60,
+    "ms": 80,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "typewriter",
+    "frames": 60,
+    "ms": 66,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "text-tracking-in",
+    "frames": 60,
+    "ms": 75,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "glitch",
+    "frames": 60,
+    "ms": 59,
+    "layers": 0,
+    "warnings": []
+  },
+  {
+    "id": "logo-reveal",
+    "frames": 105,
+    "ms": 188,
+    "layers": 5,
+    "warnings": []
+  },
+  {
+    "id": "kinetic-typography",
+    "frames": 108,
+    "ms": 163,
+    "layers": 4,
+    "warnings": []
+  },
+  {
+    "id": "animated-gradient",
+    "frames": 120,
+    "ms": 877,
+    "layers": 4,
+    "warnings": []
+  },
+  {
+    "id": "particle-explosion",
+    "frames": 75,
+    "ms": 96,
+    "layers": 5,
+    "warnings": []
+  },
+  {
+    "id": "liquid-blob",
+    "frames": 144,
+    "ms": 557,
+    "layers": 1,
+    "warnings": []
+  },
+  {
+    "id": "shape-morph-loop",
+    "frames": 120,
+    "ms": 344,
+    "layers": 2,
+    "warnings": []
+  },
+  {
+    "id": "parallax-layers",
+    "frames": 120,
+    "ms": 124,
+    "layers": 6,
+    "warnings": []
+  },
+  {
+    "id": "glitch-title",
+    "frames": 90,
+    "ms": 115,
+    "layers": 4,
+    "warnings": []
+  },
+  {
+    "id": "cinematic-intro",
+    "frames": 120,
+    "ms": 336,
+    "layers": 5,
+    "warnings": []
+  },
+  {
+    "id": "social-ad",
+    "frames": 120,
+    "ms": 366,
+    "layers": 6,
+    "warnings": []
+  },
+  {
+    "id": "explainer-steps",
+    "frames": 126,
+    "ms": 324,
+    "layers": 13,
+    "warnings": []
+  },
+  {
+    "id": "ui-bottom-nav-notch",
+    "frames": 138,
+    "ms": 551,
+    "layers": 10,
+    "warnings": []
+  },
+  {
+    "id": "character-mascot",
+    "frames": 105,
+    "ms": 90,
+    "layers": 1,
+    "warnings": []
+  },
+  {
+    "id": "character-emerge-from-phone",
+    "frames": 150,
+    "ms": 2027,
+    "layers": 8,
+    "warnings": []
+  },
+  {
+    "id": "liquid-wipe",
+    "frames": 60,
+    "ms": 72,
+    "layers": 2,
+    "warnings": []
+  }
+]

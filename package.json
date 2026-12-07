@@ -1,0 +1,42 @@
+{
+  "name": "motion-graphics-mcp-monorepo",
+  "private": true,
+  "type": "module",
+  "description": "Local-first MCP server that lets AI coding agents create, edit, preview, validate and render motion graphics.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "workspaces": [
+    "packages/scene-schema",
+    "packages/timeline",
+    "packages/core",
+    "packages/animation-engine",
+    "packages/renderer-sdk",
+    "integrations/ffmpeg",
+    "packages/renderers",
+    "packages/asset-manager",
+    "packages/visual-qa",
+    "packages/motion-design",
+    "packages/presets",
+    "packages/exporters",
+    "apps/mcp-server",
+    "apps/cli"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean",
+    "typecheck": "tsc -b",
+    "test": "tsc -b && vitest run",
+    "test:watch": "vitest",
+    "examples": "node scripts/build-examples.mjs",
+    "presets:previews": "node scripts/build-preset-previews.mjs",
+    "check": "node apps/cli/dist/index.js doctor"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

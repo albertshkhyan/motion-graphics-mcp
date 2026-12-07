@@ -1,0 +1,1857 @@
+{
+  "specVersion": "1.0.0",
+  "id": "character-from-phone",
+  "name": "Character From Phone",
+  "description": "",
+  "createdAt": "2026-12-07T19:38:40.807Z",
+  "updatedAt": "2026-12-07T19:38:40.824Z",
+  "revision": 5,
+  "settings": {
+    "defaultRenderer": "svg-raster"
+  },
+  "compositions": [
+    {
+      "id": "main",
+      "name": "Main",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "duration": 6,
+      "background": "#0f172a",
+      "layers": [
+        {
+          "id": "screen-glow",
+          "name": "Screen glow",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              1190.4
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 0.5,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": 0.25,
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k1000",
+                  "time": 1,
+                  "value": 0.75,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1600",
+                  "time": 1.6,
+                  "value": 0.45
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "ellipse",
+            "width": 945,
+            "height": 1107
+          },
+          "fill": {
+            "type": "radialGradient",
+            "center": [
+              0,
+              0
+            ],
+            "radius": 504,
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#6366f1"
+              },
+              {
+                "offset": 1,
+                "color": "rgba(0,0,0,0)"
+              }
+            ]
+          },
+          "stroke": null
+        },
+        {
+          "id": "phone-body",
+          "name": "Phone body",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              1190.4
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [
+            {
+              "type": "dropShadow",
+              "offset": [
+                0,
+                45
+              ],
+              "blur": 90,
+              "color": "rgba(0,0,0,0.5)"
+            }
+          ],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "rect",
+            "width": 630,
+            "height": 1230,
+            "cornerRadius": 96
+          },
+          "fill": "#1f2937",
+          "stroke": {
+            "paint": "#4b5563",
+            "width": 6,
+            "lineCap": "round",
+            "lineJoin": "round",
+            "trimStart": 0,
+            "trimEnd": 1
+          }
+        },
+        {
+          "id": "phone-screen",
+          "name": "Phone screen",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              1190.4
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": 0.6,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k500",
+                  "time": 0.5,
+                  "value": 1
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "rect",
+            "width": 576,
+            "height": 1164,
+            "cornerRadius": 72
+          },
+          "fill": {
+            "type": "linearGradient",
+            "from": [
+              0,
+              -582
+            ],
+            "to": [
+              0,
+              582
+            ],
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#22d3ee"
+              },
+              {
+                "offset": 1,
+                "color": "#6366f1"
+              }
+            ]
+          },
+          "stroke": null
+        },
+        {
+          "id": "dynamic-island",
+          "name": "Dynamic island",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              653.4000000000001
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "rect",
+            "width": 165,
+            "height": 48,
+            "cornerRadius": 24
+          },
+          "fill": "#000000",
+          "stroke": null
+        },
+        {
+          "id": "screen-ripple",
+          "name": "Screen ripple",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0.45,
+          "outPoint": 1.6,
+          "transform": {
+            "position": [
+              540,
+              788.4000000000001
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k450",
+                  "time": 0.45,
+                  "value": [
+                    0.3,
+                    0.3
+                  ],
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": [
+                    2.2,
+                    2.2
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k450",
+                  "time": 0.45,
+                  "value": 1,
+                  "easing": "easeInCubic"
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": 0
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "ellipse",
+            "width": 300,
+            "height": 90
+          },
+          "fill": null,
+          "stroke": {
+            "paint": "rgba(255,255,255,0.8)",
+            "width": 7.5,
+            "lineCap": "round",
+            "lineJoin": "round",
+            "trimStart": 0,
+            "trimEnd": 1
+          }
+        },
+        {
+          "id": "emerge-matte",
+          "name": "Emerge matte",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              0,
+              0
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "path",
+            "d": "M252 1727.4 L828 1727.4 L828 668.4000000000001 L4320 668.4000000000001 L4320 -4320 L-4320 -4320 L-4320 668.4000000000001 L252 668.4000000000001 Z"
+          },
+          "fill": "#ffffff",
+          "stroke": null
+        },
+        {
+          "id": "phone-buddy",
+          "name": "Phone buddy",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              1832.4
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1.5750000000000002,
+              1.5750000000000002
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": {
+            "layerId": "emerge-matte",
+            "mode": "alpha",
+            "invert": false
+          },
+          "motionPath": null,
+          "tracks": {
+            "transform.position": {
+              "keyframes": [
+                {
+                  "id": "k400",
+                  "time": 0.4,
+                  "value": [
+                    540,
+                    1862.4
+                  ],
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 120,
+                    "damping": 11,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": [
+                    540,
+                    638.4000000000001
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k400",
+                  "time": 0.4,
+                  "value": [
+                    1.2600000000000002,
+                    1.8900000000000001
+                  ],
+                  "easing": "easeOutQuad"
+                },
+                {
+                  "id": "k895",
+                  "time": 0.895,
+                  "value": [
+                    1.7010000000000003,
+                    1.4647500000000002
+                  ],
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k1225",
+                  "time": 1.225,
+                  "value": [
+                    1.5435,
+                    1.6065000000000003
+                  ],
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": [
+                    1.5750000000000002,
+                    1.5750000000000002
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {
+            "rig": {
+              "armL": "phone-buddy-arm-l",
+              "armR": "phone-buddy-arm-r",
+              "antenna": "phone-buddy-antenna",
+              "body": "phone-buddy-body",
+              "belly": "phone-buddy-belly",
+              "eyeL": "phone-buddy-eye-l",
+              "eyeR": "phone-buddy-eye-r",
+              "pupilL": "phone-buddy-pupil-l",
+              "pupilR": "phone-buddy-pupil-r",
+              "cheekL": "phone-buddy-cheek-l",
+              "cheekR": "phone-buddy-cheek-r",
+              "mouth": "phone-buddy-mouth"
+            },
+            "kind": "character",
+            "version": 1
+          },
+          "type": "group",
+          "clip": null,
+          "children": [
+            {
+              "id": "phone-buddy-arm-l",
+              "name": "Phone buddy arm L",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  -118,
+                  -150
+                ],
+                "anchor": [
+                  0,
+                  -38
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 28
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {},
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "rect",
+                "width": 30,
+                "height": 96,
+                "cornerRadius": 15
+              },
+              "fill": "#22c55e",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-arm-r",
+              "name": "Phone buddy arm R",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  118,
+                  -150
+                ],
+                "anchor": [
+                  0,
+                  -38
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": -28
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.rotation": {
+                  "keyframes": [
+                    {
+                      "id": "k3000",
+                      "time": 3,
+                      "value": -28,
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k3250",
+                      "time": 3.25,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3300",
+                      "time": 3.3,
+                      "value": -28,
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k3430",
+                      "time": 3.43,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3550",
+                      "time": 3.55,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3610",
+                      "time": 3.61,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3730",
+                      "time": 3.73,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3790",
+                      "time": 3.79,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3910",
+                      "time": 3.9099999999999997,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3970",
+                      "time": 3.9699999999999998,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k4090",
+                      "time": 4.09,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k4150",
+                      "time": 4.15,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k4270",
+                      "time": 4.27,
+                      "value": -150,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k4330",
+                      "time": 4.33,
+                      "value": -150,
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k4450",
+                      "time": 4.449999999999999,
+                      "value": -115,
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k4630",
+                      "time": 4.63,
+                      "value": -150,
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k4680",
+                      "time": 4.68,
+                      "value": -28
+                    },
+                    {
+                      "id": "k4980",
+                      "time": 4.9799999999999995,
+                      "value": -28
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "rect",
+                "width": 30,
+                "height": 96,
+                "cornerRadius": 15
+              },
+              "fill": "#22c55e",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-antenna",
+              "name": "Phone buddy antenna",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  0,
+                  -282
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.rotation": {
+                  "keyframes": [],
+                  "loop": "none",
+                  "modifiers": [
+                    {
+                      "type": "oscillate",
+                      "frequency": 0.625,
+                      "amplitude": 6,
+                      "phase": 0.8,
+                      "axis": "both"
+                    }
+                  ]
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "path",
+                "d": "M0 0 C6 -20 -6 -40 0 -62"
+              },
+              "fill": null,
+              "stroke": {
+                "paint": "#22c55e",
+                "width": 8,
+                "lineCap": "round",
+                "lineJoin": "round",
+                "trimStart": 0,
+                "trimEnd": 1
+              }
+            },
+            {
+              "id": "phone-buddy-antenna-tip",
+              "name": "Phone buddy antenna tip",
+              "visible": true,
+              "parentId": "phone-buddy-antenna",
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  0,
+                  -66
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [
+                {
+                  "type": "glow",
+                  "radius": 18,
+                  "color": "#fbbf24",
+                  "strength": 1.2
+                }
+              ],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {},
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 30,
+                "height": 30
+              },
+              "fill": "#fbbf24",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-body",
+              "name": "Phone buddy body",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  0,
+                  0
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.scale": {
+                  "keyframes": [
+                    {
+                      "id": "k1600",
+                      "time": 1.6,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k2400",
+                      "time": 2.4000000000000004,
+                      "value": [
+                        1.025,
+                        0.975
+                      ],
+                      "easing": "easeInOutSine"
+                    },
+                    {
+                      "id": "k3200",
+                      "time": 3.2,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    }
+                  ],
+                  "loop": "cycle",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "path",
+                "d": "M0 -280 C88 -280 132 -210 132 -120 C132 -40 100 0 0 0 C-100 0 -132 -40 -132 -120 C-132 -210 -88 -280 0 -280 Z"
+              },
+              "fill": {
+                "type": "linearGradient",
+                "from": [
+                  0,
+                  -280
+                ],
+                "to": [
+                  0,
+                  0
+                ],
+                "stops": [
+                  {
+                    "offset": 0,
+                    "color": "#c4b5fd"
+                  },
+                  {
+                    "offset": 1,
+                    "color": "#22c55e"
+                  }
+                ]
+              },
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-belly",
+              "name": "Phone buddy belly",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  0,
+                  -62
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {},
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 150,
+                "height": 110
+              },
+              "fill": "rgba(255,255,255,0.18)",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-eye-l",
+              "name": "Phone buddy eye L",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  -44,
+                  -178
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.scale": {
+                  "keyframes": [
+                    {
+                      "id": "k1550",
+                      "time": 1.55,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k1622",
+                      "time": 1.622,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k1710",
+                      "time": 1.71,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k2600",
+                      "time": 2.6,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k2672",
+                      "time": 2.672,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k2760",
+                      "time": 2.7600000000000002,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k3400",
+                      "time": 3.4,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k3472",
+                      "time": 3.472,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k3560",
+                      "time": 3.56,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k4900",
+                      "time": 4.9,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k4972",
+                      "time": 4.972,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k5060",
+                      "time": 5.0600000000000005,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 62,
+                "height": 74
+              },
+              "fill": "#ffffff",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-eye-r",
+              "name": "Phone buddy eye R",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  44,
+                  -178
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.scale": {
+                  "keyframes": [
+                    {
+                      "id": "k1550",
+                      "time": 1.55,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k1622",
+                      "time": 1.622,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k1710",
+                      "time": 1.71,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k2600",
+                      "time": 2.6,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k2672",
+                      "time": 2.672,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k2760",
+                      "time": 2.7600000000000002,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k3400",
+                      "time": 3.4,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k3472",
+                      "time": 3.472,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k3560",
+                      "time": 3.56,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    },
+                    {
+                      "id": "k4900",
+                      "time": 4.9,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeInQuad"
+                    },
+                    {
+                      "id": "k4972",
+                      "time": 4.972,
+                      "value": [
+                        1.05,
+                        0.08
+                      ],
+                      "easing": "easeOutQuad"
+                    },
+                    {
+                      "id": "k5060",
+                      "time": 5.0600000000000005,
+                      "value": [
+                        1,
+                        1
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 62,
+                "height": 74
+              },
+              "fill": "#ffffff",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-pupil-l",
+              "name": "Phone buddy pupil L",
+              "visible": true,
+              "parentId": "phone-buddy-eye-l",
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  4,
+                  6
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.position": {
+                  "keyframes": [
+                    {
+                      "id": "k1700",
+                      "time": 1.7,
+                      "value": [
+                        4,
+                        6
+                      ],
+                      "easing": "easeOutCubic"
+                    },
+                    {
+                      "id": "k1950",
+                      "time": 1.95,
+                      "value": [
+                        -8.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "hold"
+                    },
+                    {
+                      "id": "k2450",
+                      "time": 2.45,
+                      "value": [
+                        -8.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k2600",
+                      "time": 2.6,
+                      "value": [
+                        4,
+                        6
+                      ],
+                      "easing": "easeOutCubic"
+                    },
+                    {
+                      "id": "k2700",
+                      "time": 2.7,
+                      "value": [
+                        4,
+                        6
+                      ]
+                    },
+                    {
+                      "id": "k2850",
+                      "time": 2.85,
+                      "value": [
+                        16.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "hold"
+                    },
+                    {
+                      "id": "k3250",
+                      "time": 3.25,
+                      "value": [
+                        16.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k3500",
+                      "time": 3.5,
+                      "value": [
+                        4,
+                        6
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 28,
+                "height": 34
+              },
+              "fill": "#16112b",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-pupil-r",
+              "name": "Phone buddy pupil R",
+              "visible": true,
+              "parentId": "phone-buddy-eye-r",
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  4,
+                  6
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.position": {
+                  "keyframes": [
+                    {
+                      "id": "k1700",
+                      "time": 1.7,
+                      "value": [
+                        4,
+                        6
+                      ],
+                      "easing": "easeOutCubic"
+                    },
+                    {
+                      "id": "k1950",
+                      "time": 1.95,
+                      "value": [
+                        -8.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "hold"
+                    },
+                    {
+                      "id": "k2450",
+                      "time": 2.45,
+                      "value": [
+                        -8.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k2600",
+                      "time": 2.6,
+                      "value": [
+                        4,
+                        6
+                      ],
+                      "easing": "easeOutCubic"
+                    },
+                    {
+                      "id": "k2700",
+                      "time": 2.7,
+                      "value": [
+                        4,
+                        6
+                      ]
+                    },
+                    {
+                      "id": "k2850",
+                      "time": 2.85,
+                      "value": [
+                        16.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "hold"
+                    },
+                    {
+                      "id": "k3250",
+                      "time": 3.25,
+                      "value": [
+                        16.747548783981962,
+                        3.4504902432036078
+                      ],
+                      "easing": "easeInOutCubic"
+                    },
+                    {
+                      "id": "k3500",
+                      "time": 3.5,
+                      "value": [
+                        4,
+                        6
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 28,
+                "height": 34
+              },
+              "fill": "#16112b",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-cheek-l",
+              "name": "Phone buddy cheek L",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  -78,
+                  -122
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.scale": {
+                  "keyframes": [
+                    {
+                      "id": "k3200",
+                      "time": 3.2,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k3500",
+                      "time": 3.5,
+                      "value": [
+                        1.35,
+                        1.35
+                      ]
+                    },
+                    {
+                      "id": "k4300",
+                      "time": 4.3,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k4600",
+                      "time": 4.6,
+                      "value": [
+                        1.35,
+                        1.35
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 30,
+                "height": 16
+              },
+              "fill": "rgba(244,63,94,0.55)",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-cheek-r",
+              "name": "Phone buddy cheek R",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  78,
+                  -122
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "transform.scale": {
+                  "keyframes": [
+                    {
+                      "id": "k3200",
+                      "time": 3.2,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k3500",
+                      "time": 3.5,
+                      "value": [
+                        1.35,
+                        1.35
+                      ]
+                    },
+                    {
+                      "id": "k4300",
+                      "time": 4.3,
+                      "value": [
+                        1,
+                        1
+                      ],
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k4600",
+                      "time": 4.6,
+                      "value": [
+                        1.35,
+                        1.35
+                      ]
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "ellipse",
+                "width": 30,
+                "height": 16
+              },
+              "fill": "rgba(244,63,94,0.55)",
+              "stroke": null
+            },
+            {
+              "id": "phone-buddy-mouth",
+              "name": "Phone buddy mouth",
+              "visible": true,
+              "parentId": null,
+              "inPoint": 0,
+              "outPoint": null,
+              "transform": {
+                "position": [
+                  0,
+                  -112
+                ],
+                "anchor": [
+                  0,
+                  0
+                ],
+                "scale": [
+                  1,
+                  1
+                ],
+                "rotation": 0
+              },
+              "opacity": 1,
+              "blendMode": "normal",
+              "effects": [],
+              "mask": null,
+              "motionPath": null,
+              "tracks": {
+                "shape.d": {
+                  "keyframes": [
+                    {
+                      "id": "k3200",
+                      "time": 3.2,
+                      "value": "M-26 -6 C-14 8 14 8 26 -6",
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k3500",
+                      "time": 3.5,
+                      "value": "M-30 -10 C-18 18 18 18 30 -10"
+                    },
+                    {
+                      "id": "k4300",
+                      "time": 4.3,
+                      "value": "M-26 -6 C-14 8 14 8 26 -6",
+                      "easing": "easeOutBack"
+                    },
+                    {
+                      "id": "k4600",
+                      "time": 4.6,
+                      "value": "M-30 -10 C-18 18 18 18 30 -10"
+                    }
+                  ],
+                  "loop": "none",
+                  "modifiers": []
+                }
+              },
+              "motionBlur": true,
+              "tags": [],
+              "metadata": {},
+              "type": "shape",
+              "shape": {
+                "kind": "path",
+                "d": "M-26 -6 C-14 8 14 8 26 -6"
+              },
+              "fill": null,
+              "stroke": {
+                "paint": "#16112b",
+                "width": 8,
+                "lineCap": "round",
+                "lineJoin": "round",
+                "trimStart": 0,
+                "trimEnd": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "sparkles",
+          "name": "Sparkles",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 1,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              540,
+              668.4000000000001
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "particles",
+          "emitter": {
+            "seed": 21,
+            "rate": 0,
+            "burst": 40,
+            "emitDuration": null,
+            "area": {
+              "kind": "point"
+            },
+            "lifetime": [
+              0.6,
+              1.2
+            ],
+            "speed": [
+              225,
+              630
+            ],
+            "angle": [
+              200,
+              340
+            ],
+            "gravity": [
+              0,
+              300
+            ],
+            "drag": 1.5,
+            "size": [
+              9,
+              21
+            ],
+            "sizeEnd": 0,
+            "spin": [
+              -180,
+              180
+            ],
+            "colors": [
+              "#ffffff",
+              "#fbbf24",
+              "#22d3ee"
+            ],
+            "shape": "star",
+            "fadeOut": true
+          }
+        }
+      ],
+      "markers": [
+        {
+          "id": "break-out",
+          "time": 1,
+          "label": "break-out",
+          "kind": "cue"
+        }
+      ],
+      "camera": {
+        "position": null,
+        "zoom": 1,
+        "rotation": 0,
+        "tracks": {}
+      },
+      "motionBlur": {
+        "enabled": false,
+        "shutterAngle": 180,
+        "samples": 8
+      },
+      "audio": [],
+      "reducedMotionCompositionId": null
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main-scene",
+      "name": "Main",
+      "compositionId": "main",
+      "duration": null,
+      "transitionIn": {
+        "type": "cut",
+        "duration": 0,
+        "direction": "left",
+        "easing": "easeInOutCubic"
+      }
+    }
+  ],
+  "assets": []
+}

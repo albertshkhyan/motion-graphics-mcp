@@ -1,0 +1,639 @@
+{
+  "specVersion": "1.0.0",
+  "id": "logo-reveal",
+  "name": "Logo Reveal",
+  "description": "",
+  "createdAt": "2026-12-07T19:38:50.131Z",
+  "updatedAt": "2026-12-07T19:38:50.139Z",
+  "revision": 6,
+  "settings": {
+    "defaultRenderer": "svg-raster"
+  },
+  "compositions": [
+    {
+      "id": "main",
+      "name": "Main",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "duration": 4.5,
+      "background": "#07070c",
+      "layers": [
+        {
+          "id": "backdrop-2",
+          "name": "Backdrop",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              540
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 0,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": 0,
+                  "easing": "easeOutSine"
+                },
+                {
+                  "id": "k1200",
+                  "time": 1.2,
+                  "value": 0.85
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": [
+                    1.08,
+                    1.08
+                  ],
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k4500",
+                  "time": 4.5,
+                  "value": [
+                    1,
+                    1
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "image",
+          "assetId": "backdrop",
+          "width": 1920,
+          "height": 1080,
+          "spriteSheet": null
+        },
+        {
+          "id": "logo-ring",
+          "name": "Logo ring",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              435
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": -90
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "stroke.trimEnd": {
+              "keyframes": [
+                {
+                  "id": "k300",
+                  "time": 0.3,
+                  "value": 0,
+                  "easing": "easeInOutCubic"
+                },
+                {
+                  "id": "k1000",
+                  "time": 1,
+                  "value": 1
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k900",
+                  "time": 0.8999999999999999,
+                  "value": [
+                    1,
+                    1
+                  ],
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1400",
+                  "time": 1.4000000000000001,
+                  "value": [
+                    1.35,
+                    1.35
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k1000",
+                  "time": 1,
+                  "value": 1,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": 0
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "ellipse",
+            "width": 450,
+            "height": 450
+          },
+          "fill": null,
+          "stroke": {
+            "paint": "#22d3ee",
+            "width": 9,
+            "lineCap": "round",
+            "lineJoin": "round",
+            "trimStart": 0,
+            "trimEnd": 0
+          }
+        },
+        {
+          "id": "logo-burst",
+          "name": "Logo burst",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 1.02,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              435
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "particles",
+          "emitter": {
+            "seed": 11,
+            "rate": 0,
+            "burst": 70,
+            "emitDuration": null,
+            "area": {
+              "kind": "point"
+            },
+            "lifetime": [
+              0.5,
+              1.1
+            ],
+            "speed": [
+              375,
+              975
+            ],
+            "angle": [
+              0,
+              360
+            ],
+            "gravity": [
+              0,
+              120
+            ],
+            "drag": 2.2,
+            "size": [
+              6,
+              15
+            ],
+            "sizeEnd": 0.2,
+            "spin": [
+              -180,
+              180
+            ],
+            "colors": [
+              "#7c3aed",
+              "#22d3ee",
+              "#ffffff"
+            ],
+            "shape": "circle",
+            "fadeOut": true
+          }
+        },
+        {
+          "id": "logo-mark",
+          "name": "Logo mark",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              435
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1.35,
+              1.35
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [
+            {
+              "type": "glow",
+              "radius": 30,
+              "color": "#7c3aed",
+              "strength": 0.9
+            }
+          ],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k650",
+                  "time": 0.6499999999999999,
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 190,
+                    "damping": 13,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k1550",
+                  "time": 1.55,
+                  "value": [
+                    1.35,
+                    1.35
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "shape.d": {
+              "keyframes": [
+                {
+                  "id": "k850",
+                  "time": 0.8500000000000001,
+                  "value": "M0 -100 C55.2 -100 100 -55.2 100 0 C100 55.2 55.2 100 0 100 C-55.2 100 -100 55.2 -100 0 C-100 -55.2 -55.2 -100 0 -100 Z",
+                  "easing": "easeInOutBack"
+                },
+                {
+                  "id": "k1350",
+                  "time": 1.35,
+                  "value": "M0 -110 L29 -40 L105 -34 L47 15 L65 89 L0 50 L-65 89 L-47 15 L-105 -34 L-29 -40 Z"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.rotation": {
+              "keyframes": [
+                {
+                  "id": "k650",
+                  "time": 0.6499999999999999,
+                  "value": -120,
+                  "easing": "easeOutBack"
+                },
+                {
+                  "id": "k1500",
+                  "time": 1.5,
+                  "value": 0
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "path",
+            "d": "M0 -100 C55.2 -100 100 -55.2 100 0 C100 55.2 55.2 100 0 100 C-55.2 100 -100 55.2 -100 0 C-100 -55.2 -55.2 -100 0 -100 Z"
+          },
+          "fill": {
+            "type": "linearGradient",
+            "from": [
+              -110,
+              -110
+            ],
+            "to": [
+              110,
+              110
+            ],
+            "stops": [
+              {
+                "offset": 0,
+                "color": "#7c3aed"
+              },
+              {
+                "offset": 1,
+                "color": "#22d3ee"
+              }
+            ]
+          },
+          "stroke": null
+        },
+        {
+          "id": "wordmark",
+          "name": "Wordmark",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              765
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "LUMEN",
+            "fontFamily": "Poppins",
+            "fontWeight": 900,
+            "fontSize": 180,
+            "lineHeight": 1.15,
+            "letterSpacing": 15,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#ffffff",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "char",
+              "direction": "in",
+              "start": 1.3,
+              "duration": 0.55,
+              "stagger": 0.06,
+              "order": "center",
+              "seed": 1,
+              "easing": "easeOutBack",
+              "from": {
+                "opacity": 0,
+                "offset": [
+                  0,
+                  105
+                ],
+                "scale": 0.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "tagline",
+          "name": "Tagline",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              915
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "text.letterSpacing": {
+              "keyframes": [
+                {
+                  "id": "k1800",
+                  "time": 1.8,
+                  "value": 27,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k2900",
+                  "time": 2.9,
+                  "value": 3
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k1800",
+                  "time": 1.8,
+                  "value": 0,
+                  "easing": "easeOutSine"
+                },
+                {
+                  "id": "k2400",
+                  "time": 2.4,
+                  "value": 1
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "motion graphics, locally",
+            "fontFamily": "Poppins",
+            "fontWeight": 400,
+            "fontSize": 60,
+            "lineHeight": 1.15,
+            "letterSpacing": 3,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "rgba(255,255,255,0.72)",
+          "stroke": null,
+          "animators": []
+        }
+      ],
+      "markers": [
+        {
+          "id": "logo-hit",
+          "time": 1.02,
+          "label": "logo-hit",
+          "kind": "cue"
+        }
+      ],
+      "camera": {
+        "position": null,
+        "zoom": 1,
+        "rotation": 0,
+        "tracks": {
+          "camera.zoom": {
+            "keyframes": [
+              {
+                "id": "k300",
+                "time": 0.3,
+                "value": 1,
+                "easing": "easeInOutSine"
+              },
+              {
+                "id": "k3800",
+                "time": 3.8,
+                "value": 1.06
+              }
+            ],
+            "loop": "none",
+            "modifiers": []
+          }
+        }
+      },
+      "motionBlur": {
+        "enabled": false,
+        "shutterAngle": 180,
+        "samples": 8
+      },
+      "audio": [],
+      "reducedMotionCompositionId": null
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main-scene",
+      "name": "Main",
+      "compositionId": "main",
+      "duration": null,
+      "transitionIn": {
+        "type": "cut",
+        "duration": 0,
+        "direction": "left",
+        "easing": "easeInOutCubic"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "backdrop",
+      "name": "Backdrop",
+      "kind": "svg",
+      "path": "assets/procedural/backdrop.svg",
+      "mime": "image/svg+xml",
+      "bytes": 1019,
+      "sha256": "eef02dcadada516e55ec697e823956e3f48ecbdf295b0f02f9745b6efaa6ef82",
+      "width": 1920,
+      "height": 1080,
+      "duration": null,
+      "source": {
+        "type": "procedural",
+        "origin": null,
+        "tool": "motion-graphics-mcp/procedural:gradient-mesh",
+        "prompt": "{\"width\":1920,\"height\":1080,\"colors\":[\"#0b0b1a\",\"#1e1b4b\",\"#0e7490\",\"#312e81\"],\"seed\":4}"
+      },
+      "license": {
+        "id": "CC0-1.0",
+        "attribution": null,
+        "url": null
+      },
+      "createdAt": "2026-12-07T19:38:50.134Z",
+      "metadata": {}
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "specVersion": "1.0.0",
+  "id": "svg-shape-morph",
+  "name": "SVG Shape Morph",
+  "description": "",
+  "createdAt": "2026-12-07T19:38:55.066Z",
+  "updatedAt": "2026-12-07T19:38:55.073Z",
+  "revision": 7,
+  "settings": {
+    "defaultRenderer": "svg-raster"
+  },
+  "compositions": [
+    {
+      "id": "main",
+      "name": "Main",
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "duration": 5,
+      "background": "#111827",
+      "layers": [
+        {
+          "id": "morph",
+          "name": "Morph",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              640,
+              360
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [
+            {
+              "type": "dropShadow",
+              "offset": [
+                0,
+                18
+              ],
+              "blur": 30,
+              "color": "rgba(0,0,0,0.45)"
+            }
+          ],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "shape.d": {
+              "keyframes": [
+                {
+                  "id": "k400",
+                  "time": 0.4,
+                  "value": "M0 -150 C82.8 -150 150 -82.8 150 0 C150 82.8 82.8 150 0 150 C-82.8 150 -150 82.8 -150 0 C-150 -82.8 -82.8 -150 0 -150 Z",
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 170,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k1300",
+                  "time": 1.3,
+                  "value": "M0 -154 L40.6 -56 L147 -47.6 L65.8 21 L91 124.6 L0 70 L-91 124.6 L-65.8 21 L-147 -47.6 L-40.6 -56 Z",
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 170,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k2200",
+                  "time": 2.2,
+                  "value": "M0 133 C-84 70 -154 14 -154 -56 C-154 -109.2 -112 -140 -72.8 -140 C-39.2 -140 -14 -120.4 0 -92.4 C14 -120.4 39.2 -140 72.8 -140 C112 -140 154 -109.2 154 -56 C154 14 84 70 0 133 Z",
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 170,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k3100",
+                  "time": 3.1,
+                  "value": "M0 -150 C60 -60 150 -40 150 0 C150 60 60 80 0 150 C-60 80 -150 60 -150 0 C-150 -40 -60 -60 0 -150 Z",
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 170,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k4000",
+                  "time": 4,
+                  "value": "M0 -147 L127.4 -73.5 L127.4 73.5 L0 147 L-127.4 73.5 L-127.4 -73.5 Z",
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 170,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "fill": {
+              "keyframes": [
+                {
+                  "id": "k400",
+                  "time": 0.4,
+                  "value": "#f43f5e",
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k1300",
+                  "time": 1.3,
+                  "value": "#f59e0b",
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k2200",
+                  "time": 2.2,
+                  "value": "#ec4899",
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k3100",
+                  "time": 3.1,
+                  "value": "#22d3ee",
+                  "easing": "easeInOutSine"
+                },
+                {
+                  "id": "k4000",
+                  "time": 4,
+                  "value": "#8b5cf6"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.rotation": {
+              "keyframes": [
+                {
+                  "id": "k400",
+                  "time": 0.4,
+                  "value": 0,
+                  "easing": "easeInOutCubic"
+                },
+                {
+                  "id": "k4000",
+                  "time": 4,
+                  "value": 180
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "easing": {
+                    "type": "spring",
+                    "stiffness": 220,
+                    "damping": 14,
+                    "mass": 1,
+                    "velocity": 0
+                  }
+                },
+                {
+                  "id": "k600",
+                  "time": 0.6,
+                  "value": [
+                    1,
+                    1
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": 0,
+                  "easing": "linear"
+                },
+                {
+                  "id": "k150",
+                  "time": 0.15,
+                  "value": 1
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "path",
+            "d": "M0 -150C82.843 -150 150 -82.843 150 0C150 82.843 82.843 150 0 150C-82.843 150 -150 82.843 -150 0C-150 -82.843 -82.843 -150 0 -150Z"
+          },
+          "fill": "#f43f5e",
+          "stroke": null
+        },
+        {
+          "id": "circle-star-heart-custom",
+          "name": "circle · star · heart · custom ·",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              640,
+              640
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "circle · star · heart · custom · hexagon",
+            "fontFamily": "Poppins",
+            "fontWeight": 600,
+            "fontSize": 30,
+            "lineHeight": 1.15,
+            "letterSpacing": 0,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#cbd5e1",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "word",
+              "direction": "in",
+              "start": 0.6,
+              "duration": 0.5,
+              "stagger": 0.12,
+              "order": "forward",
+              "seed": 1,
+              "easing": "easeOutCubic",
+              "from": {
+                "opacity": 0,
+                "offset": [
+                  0,
+                  20
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "markers": [],
+      "camera": {
+        "position": null,
+        "zoom": 1,
+        "rotation": 0,
+        "tracks": {}
+      },
+      "motionBlur": {
+        "enabled": false,
+        "shutterAngle": 180,
+        "samples": 8
+      },
+      "audio": [],
+      "reducedMotionCompositionId": null
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main-scene",
+      "name": "Main",
+      "compositionId": "main",
+      "duration": null,
+      "transitionIn": {
+        "type": "cut",
+        "duration": 0,
+        "direction": "left",
+        "easing": "easeInOutCubic"
+      }
+    }
+  ],
+  "assets": []
+}
