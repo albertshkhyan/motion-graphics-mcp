@@ -74,6 +74,7 @@ This document explains how motion-graphics-mcp is built so contributors can find
 - **Easing** sits on the keyframe that *starts* a segment. `hold` freezes the value until the next keyframe.
 - **Mattes:** `mask.layerId` points at a sibling layer, which becomes a matte and is not drawn itself.
 - **Schema strictness:** Zod 4 `.default()` values are factories, so nested objects are never shared between documents (a regression test covers this).
+- **Versions:** `specVersion` is checked on every load. Older documents are upgraded in memory by the ordered chain in `scene-schema/src/migrations.ts` and saved in the current version on the next edit; `open_project` warns when that happens. History snapshots go through the same chain when restored. Documents from a newer version are refused.
 
 ## Evaluation
 

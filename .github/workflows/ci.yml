@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Build and test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # Video output and render verification need FFmpeg and FFprobe (libx264, libvpx-vp9, prores_ks).
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Builds every package, then runs unit tests and the MCP stdio integration test,
+      # which renders real MP4/WebM/PNG output and verifies it with ffprobe.
+      - name: Build and test
+        run: npm test
+
+      - name: Check the environment report
+        run: node apps/cli/dist/index.js doctor
+
+      - name: Check docs/tools.md matches the server
+        run: |
+          node scripts/gen-tool-docs.mjs
+          git diff --exit-code docs/tools.md || { echo "::error::docs/tools.md is out of date. Run: npm run build && node scripts/gen-tool-docs.mjs"; exit 1; }

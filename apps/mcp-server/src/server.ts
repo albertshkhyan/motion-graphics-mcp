@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createLogger, Workspace, type Logger } from '@motion-graphics-mcp/core';
 import { Session } from './session.js';
+import { parseToolsets, TOOLSETS, type Toolset } from './toolsets.js';
 import { registerAssetTools } from './tools/assets.js';
 import { registerLayerTools } from './tools/layers.js';
 import { registerProjectTools } from './tools/project.js';
@@ -25,16 +26,27 @@ export interface ServerOptions {
   logger?: Logger;
   renderTimeoutMs?: number;
   maxConcurrentRenders?: number;
+  /** Tool groups to offer (each entry may be comma-separated). Omitted or "all": every group. */
+  toolsets?: string[];
+}
+
+/** Server instructions, noting which tool groups are switched off so the agent does not look for them. */
+export function serverInstructions(enabled: ReadonlySet<Toolset>): string {
+  const disabled = TOOLSETS.filter((t) => !enabled.has(t));
+  if (disabled.length === 0) return INSTRUCTIONS;
+  return `${INSTRUCTIONS}\nThis server was started with --toolsets ${[...enabled].join(',')}: tools of the ${disabled.join(', ')} group${disabled.length > 1 ? 's are' : ' is'} not available, including any named above.`;
 }
 
 export function createServer(options: ServerOptions): { server: McpServer; session: Session } {
   const logger = options.logger ?? createLogger();
   const workspace = new Workspace(options.roots);
+  const toolsets = parseToolsets(options.toolsets);
   const session = new Session(workspace, logger, {
     renderTimeoutMs: options.renderTimeoutMs ?? 30 * 60_000,
     maxConcurrentRenders: options.maxConcurrentRenders ?? 1,
+    toolsets,
   });
-  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: INSTRUCTIONS, capabilities: { tools: {}, logging: {} } });
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, { instructions: serverInstructions(toolsets), capabilities: { tools: {}, logging: {} } });
   registerProjectTools(server, session);
   registerLayerTools(server, session);
   registerAssetTools(server, session);
@@ -46,4 +58,5 @@ export function createServer(options: ServerOptions): { server: McpServer; sessi
 
 export { Session } from './session.js';
 export { RenderJobManager } from './jobs.js';
-export { registeredTools } from './toolkit.js';
+export { type ToolCatalogEntry } from './toolkit.js';
+export { ALWAYS_ENABLED, parseToolsets, TOOLSET_META_KEY, TOOLSETS, type Toolset } from './toolsets.js';

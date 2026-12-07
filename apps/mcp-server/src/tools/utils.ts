@@ -10,7 +10,8 @@ import { ANIMATABLE_PROPERTIES, BLEND_MODES, CAMERA_PROPERTIES, LAYER_TYPES, NAM
 import { runProcess } from '@motion-graphics-mcp/core';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { defineTool, projectArg, READ_ONLY, registeredTools, targetArg, type ToolSpec } from '../toolkit.js';
+import { defineTool, projectArg, READ_ONLY, targetArg, type ToolSpec } from '../toolkit.js';
+import { TOOLSETS } from '../toolsets.js';
 
 export function registerUtilityTools(server: McpServer, session: Session): void {
   const T = <S extends z.ZodRawShape>(spec: ToolSpec<S>) => defineTool(server, session, 'utilities', spec);
@@ -47,7 +48,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     description: 'What the engine and a renderer support: per-feature support level (full/partial/none) with notes, output formats, layer types, animatable property paths per layer type, easings, transitions, blend modes, and the tool catalogue. schema: true adds the full SceneSpec JSON Schema.',
     input: { renderer: z.string().default('svg-raster'), schema: z.boolean().default(false) },
     annotations: READ_ONLY,
-    handler: async (a) => {
+    handler: async (a, s) => {
       const caps = getRenderer(a.renderer).capabilities();
       return {
         data: {
@@ -60,7 +61,8 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
           transitions: TRANSITION_TYPES,
           blendModes: BLEND_MODES,
           coordinateSystem: 'Composition pixels: [0,0] is the top-left corner, [width/2,height/2] the centre; +x right, +y down. Layer geometry is centred on the layer position (and anchor). Rotation in degrees clockwise; times in seconds.',
-          tools: registeredTools,
+          tools: s.toolCatalog,
+          toolsets: { enabled: TOOLSETS.filter((t) => s.toolsets.has(t)), disabled: TOOLSETS.filter((t) => !s.toolsets.has(t)) },
           ...(a.schema ? { sceneSpecSchema: sceneSpecJsonSchema() } : {}),
         },
       };

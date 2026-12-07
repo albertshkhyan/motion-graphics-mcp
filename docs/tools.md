@@ -4,6 +4,8 @@ Generated from the server (62 tools) by `node scripts/gen-tool-docs.mjs`. Every 
 
 ## Project, scenes & compositions
 
+Toolset `project` (see `--toolsets` in the README).
+
 ### `create_project`
 
 Create a new motion graphics project folder (project.mgm.json + assets/, renders/, reports/, .mgm/history) inside the workspace and open it. Creates one composition and one scene.
@@ -194,6 +196,8 @@ Add a named timeline marker (cue, beat, section or note) to a composition.
 
 ## Layers
 
+Toolset `layer` (see `--toolsets` in the README).
+
 ### `add_layer`
 
 Add a layer to a composition (or inside a group). Layers are ordered back-to-front. Coordinates are composition pixels from the top-left; geometry is centred on the layer and placed with transform.position. A top-level layer without transform.position is placed at the frame centre; children of groups default to [0,0] (the group origin).
@@ -274,6 +278,8 @@ Move a layer within its stack: front, back, forward, backward, or an explicit in
 | `to` | union |  |
 
 ## Animation
+
+Toolset `animation` (see `--toolsets` in the README).
 
 ### `add_keyframe`
 
@@ -457,6 +463,8 @@ Place an imported audio asset on a composition, detect beats/onsets locally (FFm
 
 ## Assets
 
+Toolset `assets` (see `--toolsets` in the README).
+
 ### `import_asset`
 
 Copy a local file (inside the authorized workspace) into the project's assets/ folder. Verifies the file signature, records SHA-256, size, dimensions/duration (via resvg/ffprobe/font parser) and license. Supported: .svg, .png, .jpg, .jpeg, .webp, .gif, .mp4, .mov, .webm, .wav, .mp3, .m4a, .ogg, .gltf, .glb, .ttf, .otf. Fonts become usable by fontFamily in text layers.
@@ -507,6 +515,8 @@ Record or correct an asset's license (SPDX id), attribution text and source URL.
 | `url`? | string,null |  |
 
 ## Preview, render & export
+
+Toolset `render` (see `--toolsets` in the README).
 
 ### `render_video`
 
@@ -614,6 +624,8 @@ Export project data: bundle, timing-spec, svg-frames, sprite-sheet, png-sequence
 | `transparent`? | boolean |  |
 
 ## Visual QA
+
+Toolset `qa` (see `--toolsets` in the README).
 
 ### `render_frame`
 
@@ -740,6 +752,8 @@ Run all QA checks (timeline, assets, clipping, motion analysis, critique), rende
 | `renderedFile`? | string | Verify this rendered video too |
 
 ## Utilities & capabilities
+
+Toolset `utilities` (see `--toolsets` in the README).
 
 ### `list_renderers`
 

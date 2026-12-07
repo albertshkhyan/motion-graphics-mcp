@@ -3,6 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { toMgmError } from '@motion-graphics-mcp/core';
 import { z } from 'zod';
 import type { Session } from './session.js';
+import { TOOLSET_META_KEY, type Toolset } from './toolsets.js';
 
 /** Every tool returns the same structured envelope (also mirrored as JSON text for clients without structured output). */
 export const ENVELOPE = {
@@ -57,7 +58,12 @@ export interface ToolSpec<S extends z.ZodRawShape> {
   handler: (args: z.output<z.ZodObject<S>>, session: Session) => Promise<ToolOutput>;
 }
 
-export const registeredTools: Array<{ name: string; title: string; description: string; category: string }> = [];
+export interface ToolCatalogEntry {
+  name: string;
+  title: string;
+  description: string;
+  category: Toolset;
+}
 
 function summarizeArgs(args: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -68,8 +74,10 @@ function summarizeArgs(args: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-export function defineTool<S extends z.ZodRawShape>(server: McpServer, session: Session, category: string, spec: ToolSpec<S>): void {
-  registeredTools.push({ name: spec.name, title: spec.title, description: spec.description, category });
+/** Register a tool, unless its group is disabled (--toolsets), in which case it is never offered to the client. */
+export function defineTool<S extends z.ZodRawShape>(server: McpServer, session: Session, category: Toolset, spec: ToolSpec<S>): void {
+  if (!session.toolsets.has(category)) return;
+  session.toolCatalog.push({ name: spec.name, title: spec.title, description: spec.description, category });
   const handler = async (args: z.output<z.ZodObject<S>>): Promise<CallToolResult> => {
     const started = Date.now();
     try {
@@ -97,6 +105,7 @@ export function defineTool<S extends z.ZodRawShape>(server: McpServer, session: 
       inputSchema: spec.input,
       outputSchema: ENVELOPE,
       annotations: { title: spec.title, openWorldHint: false, ...spec.annotations },
+      _meta: { [TOOLSET_META_KEY]: category },
     },
     handler as never,
   );

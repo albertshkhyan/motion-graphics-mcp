@@ -37,6 +37,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { Session } from '../session.js';
 import { compositionArg, confirmArg, defineTool, projectArg, REMOVES, WRITES, type ToolSpec } from '../toolkit.js';
+import type { Toolset } from '../toolsets.js';
 
 const layerIdOrCamera = z.string().optional().describe('Layer id. Omit for camera.* properties.');
 const property = z.string().describe('Property path, e.g. transform.position, opacity, fill, shape.d, stroke.trimEnd, camera.zoom. See list_capabilities for all.');
@@ -60,7 +61,7 @@ const PARTICLE_PRESETS: Record<string, Partial<ParticleEmitter>> = {
 };
 
 export function registerLayerTools(server: McpServer, session: Session): void {
-  const T = <S extends z.ZodRawShape>(cat: string, spec: ToolSpec<S>) => defineTool(server, session, cat, spec);
+  const T = <S extends z.ZodRawShape>(cat: Toolset, spec: ToolSpec<S>) => defineTool(server, session, cat, spec);
 
   // --- layers ---------------------------------------------------------------
 
