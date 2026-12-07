@@ -44,6 +44,23 @@ describe('MCP server over stdio', () => {
     }
   });
 
+  it('annotates every tool explicitly (local, and destructive only where content is removed)', async () => {
+    const { tools } = await client.listTools();
+    const removes = new Set(['remove_layer', 'remove_scene', 'remove_keyframe', 'cancel_render']);
+    for (const t of tools) {
+      const a = t.annotations;
+      expect(a, t.name).toBeTruthy();
+      expect(typeof a!.readOnlyHint, t.name).toBe('boolean');
+      expect(a!.openWorldHint, t.name).toBe(false);
+      if (!a!.readOnlyHint) expect(a!.destructiveHint, t.name).toBe(removes.has(t.name));
+      else expect(removes.has(t.name), t.name).toBe(false);
+    }
+    // Tools that can write a file are not read-only.
+    for (const writer of ['capture_frame', 'preview_scene', 'render_frame', 'render_video', 'export_project', 'generate_qa_report']) {
+      expect(tools.find((t) => t.name === writer)?.annotations?.readOnlyHint, writer).toBe(false);
+    }
+  });
+
   it('creates a project, builds and animates a scene, renders a verified MP4 with a preview', async () => {
     expect((await call('create_project', { name: 'Integration', width: 320, height: 180, fps: 24, duration: 1 })).ok).toBe(true);
     const shape = await call('add_layer', { type: 'shape', layer: { id: 'dot', shape: { kind: 'ellipse', width: 40, height: 40 }, fill: '#22d3ee' } });
@@ -68,6 +85,16 @@ describe('MCP server over stdio', () => {
     // Refuses to overwrite without explicit permission.
     const again = await call('render_video', { format: 'mp4', output: render.data.output });
     expect(again.error?.code).toBe('CONFIRMATION_REQUIRED');
+  });
+
+  it('overwrites a png-sequence into an existing folder without deleting other files', async () => {
+    const folder = path.join(ws, 'frames-out');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'notes.txt'), 'keep me');
+    const r = await call('render_video', { format: 'png-sequence', output: 'frames-out', overwrite: true, preview: false, scale: 0.25 });
+    expect(r.ok).toBe(true);
+    expect(r.data.verification.ok).toBe(true);
+    expect(fs.readFileSync(path.join(folder, 'notes.txt'), 'utf8')).toBe('keep me');
   });
 
   it('runs async renders as jobs with progress', async () => {

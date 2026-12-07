@@ -32,7 +32,8 @@ for (const cat of order) {
   for (const t of list) {
     const props = Object.entries(t.inputSchema.properties ?? {});
     const req = new Set(t.inputSchema.required ?? []);
-    const flags = [t.annotations?.readOnlyHint ? 'read-only' : null, t.annotations?.destructiveHint ? '**destructive: requires `confirm: true`**' : null].filter(Boolean);
+    const destructive = t.annotations?.destructiveHint ? ('confirm' in (t.inputSchema.properties ?? {}) ? '**destructive: requires `confirm: true`**' : '**destructive**') : null;
+    const flags = [t.annotations?.readOnlyHint ? 'read-only' : null, destructive].filter(Boolean);
     out.push(`### \`${t.name}\``, '', t.description, '');
     if (flags.length) out.push(`_${flags.join(' · ')}_`, '');
     if (props.length) {

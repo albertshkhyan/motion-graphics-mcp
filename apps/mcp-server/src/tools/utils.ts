@@ -10,7 +10,7 @@ import { ANIMATABLE_PROPERTIES, BLEND_MODES, CAMERA_PROPERTIES, LAYER_TYPES, NAM
 import { runProcess } from '@motion-graphics-mcp/core';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { defineTool, projectArg, registeredTools, targetArg, type ToolSpec } from '../toolkit.js';
+import { defineTool, projectArg, READ_ONLY, registeredTools, targetArg, type ToolSpec } from '../toolkit.js';
 
 export function registerUtilityTools(server: McpServer, session: Session): void {
   const T = <S extends z.ZodRawShape>(spec: ToolSpec<S>) => defineTool(server, session, 'utilities', spec);
@@ -20,7 +20,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'List renderers',
     description: 'Renderers that are implemented and usable now, plus planned adapters with the reason they are not available yet.',
     input: {},
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async () => ({
       data: {
         available: listRenderers().map((r) => {
@@ -37,7 +37,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'Renderer status',
     description: 'Check whether a renderer can run right now: dependency versions, formats available given installed encoders, and problems.',
     input: { renderer: z.string().default('svg-raster') },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a) => ({ data: await getRenderer(a.renderer).status() }),
   });
 
@@ -46,7 +46,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'List capabilities',
     description: 'What the engine and a renderer support: per-feature support level (full/partial/none) with notes, output formats, layer types, animatable property paths per layer type, easings, transitions, blend modes, and the tool catalogue. schema: true adds the full SceneSpec JSON Schema.',
     input: { renderer: z.string().default('svg-raster'), schema: z.boolean().default(false) },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a) => {
       const caps = getRenderer(a.renderer).capabilities();
       return {
@@ -72,7 +72,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'List presets',
     description: 'Animation presets and templates with category, the motion principles they demonstrate, JSON-Schema parameters, and paths to their rendered preview (contact sheet + MP4) in the repository.',
     input: { category: z.string().optional(), kind: z.enum(['layer', 'template']).optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a) => {
       const list = listPresets({ ...(a.category ? { category: a.category } : {}), ...(a.kind ? { kind: a.kind } : {}) });
       return { data: { count: list.length, categories: [...new Set(PRESETS.map((p) => p.category))], presets: list } };
@@ -84,7 +84,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'Check dependencies',
     description: 'Detect optional external programs (FFmpeg, FFprobe, Blender, Manim, Inkscape) with versions and install hints. Only allowlisted binaries are ever executed, without a shell.',
     input: {},
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async () => {
       const results = await Promise.all(
         ALLOWED_BINARIES.map(async (name) => {
@@ -112,7 +112,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     description:
       'Report which features of a scene can go where: each video format (alpha/audio), and platforms (Lottie, React Native Reanimated, React Native Skia, CSS) with per-feature support, blockers and recommendations. Also maps each keyframe easing to CSS / Reanimated with the measured curve error. Cinematic scenes are often NOT convertible to interactive code; the report says so instead of pretending.',
     input: { project: projectArg, target: targetArg, easings: z.boolean().default(true) },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const caps = getRenderer().capabilities();
@@ -139,7 +139,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'Motion principles',
     description: 'The motion-design knowledge base used by critique_animation: classic animation principles, choreography, hierarchy, timing, UI motion, accessibility (reduced motion, flashing), performance; each with guidance, how it is detected and which tools implement it.',
     input: { category: z.enum(['classic', 'choreography', 'ui', 'accessibility', 'performance', 'storytelling']).optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a) => ({ data: PRINCIPLES.filter((p) => !a.category || p.category === a.category) }),
   });
 
@@ -148,7 +148,7 @@ export function registerUtilityTools(server: McpServer, session: Session): void 
     title: 'Check render compatibility',
     description: 'Before rendering: which features the scene uses and whether a renderer + format supports them (errors block rendering; warnings explain partial support), with alternatives.',
     input: { project: projectArg, target: targetArg, renderer: z.string().default('svg-raster'), format: z.enum(Object.keys(FORMAT_INFO) as [OutputFormat, ...OutputFormat[]]).default('mp4') },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const r = getRenderer(a.renderer);

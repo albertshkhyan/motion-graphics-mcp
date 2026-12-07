@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { findBinary, MgmError, runProcess, Workspace, loadProject, saveProject, newProject, listHistory, readRevision, ensureProjectDirs } from '@motion-graphics-mcp/core';
+import { appendActivity, findBinary, MgmError, runProcess, Workspace, loadProject, saveProject, newProject, listHistory, readRevision, ensureProjectDirs } from '@motion-graphics-mcp/core';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mgm-sec-'));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -81,6 +81,38 @@ describe('project store (non-destructive history)', () => {
     expect(readRevision(dir, 1).description).toBe('');
     expect(loadProject(dir).description).toBe('changed');
     expect(loadProject(dir).revision).toBe(2);
+  });
+
+  it('refuses to overwrite a newer revision saved by another process', () => {
+    const dir = path.join(tmp, 'conflict');
+    ensureProjectDirs(dir);
+    saveProject(dir, newProject({ name: 'Conflict' }), 'one');
+    const mine = loadProject(dir); // revision 1
+    const theirs = loadProject(dir); // revision 1, e.g. loaded by the CLI
+    theirs.description = 'theirs';
+    saveProject(dir, theirs, 'their edit'); // disk is now at revision 2
+    mine.description = 'mine';
+    let code: string | null = null;
+    try {
+      saveProject(dir, mine, 'my edit');
+    } catch (e) {
+      code = (e as MgmError).code;
+    }
+    expect(code).toBe('CONFLICT');
+    expect(loadProject(dir).description).toBe('theirs');
+    expect(listHistory(dir).map((h) => h.revision)).toEqual([1, 2]);
+  });
+
+  it('rotates the activity log once it reaches its size limit', () => {
+    const dir = path.join(tmp, 'activity');
+    for (let i = 0; i < 5; i++) appendActivity(dir, { tool: 'test', i }, 100);
+    const meta = path.join(dir, '.mgm');
+    expect(fs.existsSync(path.join(meta, 'activity.1.jsonl'))).toBe(true);
+    expect(fs.statSync(path.join(meta, 'activity.jsonl')).size).toBeLessThan(200);
+    const entries = (f: string) => fs.readFileSync(path.join(meta, f), 'utf8').trim().split('\n').map((l: string) => (JSON.parse(l) as { i: number }).i);
+    // Each line is ~54 bytes, so the 100-byte limit rotates after every two entries and one rotated file is kept.
+    expect(entries('activity.1.jsonl')).toEqual([2, 3]);
+    expect(entries('activity.jsonl')).toEqual([4]);
   });
 
   it('refuses to load an invalid project file with a precise error', () => {

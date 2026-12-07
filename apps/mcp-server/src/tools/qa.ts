@@ -11,7 +11,7 @@ import { analyzeMotion, buildQaReport, compareImages, contactSheet, detectClippi
 import type { Project } from '@motion-graphics-mcp/scene-schema';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { compositionArg, defineTool, projectArg, targetArg, type ToolSpec } from '../toolkit.js';
+import { compositionArg, defineTool, projectArg, READ_ONLY, targetArg, WRITES, type ToolSpec } from '../toolkit.js';
 import { verifyRender } from './render.js';
 
 async function renderPng(project: Project, dir: string, target: string, frame: number, scale = 1, transparent?: boolean): Promise<{ data: Buffer; width: number; height: number; time: number; warnings: string[] }> {
@@ -38,6 +38,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Render frame',
     description: 'Render one frame from the SceneSpec as PNG (returned as an image) or SVG source. Optionally save it to a file.',
     input: { project: projectArg, target: targetArg, ...frameSel, scale: z.number().positive().max(4).default(1), format: z.enum(['png', 'svg']).default('png'), transparent: z.boolean().optional(), output: z.string().optional(), overwrite: z.boolean().optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const frame = frameOf(project, a.target, a);
@@ -61,7 +62,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Capture frame from render',
     description: 'Decode a frame from a RENDERED video file with FFmpeg (checks the actual output, not the spec). Returns the PNG image; optionally saves it.',
     input: { file: z.string().describe('Rendered video path inside the workspace'), time: z.number().min(0), width: z.number().int().min(16).max(4096).optional(), output: z.string().optional(), overwrite: z.boolean().optional() },
-    annotations: { readOnlyHint: true },
+    annotations: WRITES,
     handler: async (a, s) => {
       const file = s.workspace.resolve(a.file);
       if (!fs.existsSync(file)) throw new MgmError('NOT_FOUND', `File ${a.file} not found`);
@@ -93,7 +94,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
       threshold: z.number().min(0).max(1).default(0.1).describe('Per-pixel colour distance threshold (pixelmatch)'),
       scale: z.number().positive().max(2).default(0.5),
     },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (args, s) => {
       const load = async (side: typeof args.a, other: typeof args.a): Promise<Buffer> => {
         if (side.file) {
@@ -117,7 +118,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Inspect animation',
     description: 'Show every keyframe, easing, loop, modifier and sampled values of a layer\'s animated properties at chosen times (default: 11 evenly spaced samples).',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), times: z.array(z.number().min(0)).max(200).optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const comp = getComposition(project, a.compositionId);
@@ -130,7 +131,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Detect clipping',
     description: 'Find layers cut off by the frame edge, visible layers fully off-screen, and text outside the title-safe area (by evaluating world bounds every frame). Optionally checks audio peaks of a rendered file for clipping (> -0.1 dBFS).',
     input: { project: projectArg, target: targetArg, safeArea: z.number().min(0).max(0.3).default(0.05), persistFrames: z.number().int().min(0).default(3), renderedFile: z.string().optional().describe('Also check audio levels of this rendered file') },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const findings = detectClipping(project, dir, a.target, { safeArea: a.safeArea, persistFrames: a.persistFrames });
@@ -151,7 +152,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Detect asset problems',
     description: 'Check assets: missing files, hash mismatch (modified outside the tool), corrupted files, unknown licenses, unreferenced assets, and layers referencing unknown assets.',
     input: { project: projectArg, deep: z.boolean().default(true).describe('Re-hash files and re-read metadata') },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const problems = await detectAssetProblems(dir, project, { deep: a.deep });
@@ -164,7 +165,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Validate timeline',
     description: 'Static validation: schema, duplicate ids, broken parent/mask/asset/composition references, cycles, keyframes outside the composition, value types, empty tracks, scene/transition timing.',
     input: { project: projectArg },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const issues = validateTimeline(project);
@@ -177,7 +178,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Analyze motion',
     description: 'Measure motion: movement segments per layer (distance, peak speed, abruptness of start/stop, speed variation, overshoot), opacity pops, simultaneous starts, idle spans and time to first motion.',
     input: { project: projectArg, target: targetArg, layerIds: z.array(z.string()).optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       return { data: analyzeMotion(project, dir, a.target, a.layerIds ? { layerIds: a.layerIds } : {}), projectDir: dir };
@@ -189,7 +190,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Critique animation',
     description: 'Motion-design critique grounded in measurements: easing, anticipation, follow-through, staging, timing, readability (text on screen long enough, contrast), flashing (WCAG 2.3.1), reduced-motion support. Each recommendation names the principle and, when possible, a concrete tool call that applies the fix.',
     input: { project: projectArg, target: targetArg },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const analysis = analyzeMotion(project, dir, a.target);
@@ -204,6 +205,7 @@ export function registerQaTools(server: McpServer, session: Session): void {
     title: 'Generate QA report',
     description: 'Run all QA checks (timeline, assets, clipping, motion analysis, critique), render a contact sheet, optionally verify a rendered file with ffprobe, and write a scored Markdown + JSON report to reports/.',
     input: { project: projectArg, target: targetArg, renderedFile: z.string().optional().describe('Verify this rendered video too') },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const timeline = validateTimeline(project);

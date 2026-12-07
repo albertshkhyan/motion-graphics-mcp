@@ -309,6 +309,8 @@ Change the time, value or easing of an existing keyframe (selected by keyframeId
 
 Remove a keyframe (selected by keyframeId or time). The previous state remains in history.
 
+_**destructive**_
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `project`? | string | Project directory (or its project.mgm.json). Defaults to the open project. |
@@ -560,6 +562,8 @@ _read-only_
 
 Cancel a queued or running render job. Partial output files are removed.
 
+_**destructive**_
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `jobId` | string |  |
@@ -630,8 +634,6 @@ Render one frame from the SceneSpec as PNG (returned as an image) or SVG source.
 ### `capture_frame`
 
 Decode a frame from a RENDERED video file with FFmpeg (checks the actual output, not the spec). Returns the PNG image; optionally saves it.
-
-_read-only_
 
 | Parameter | Type | Description |
 | --- | --- | --- |

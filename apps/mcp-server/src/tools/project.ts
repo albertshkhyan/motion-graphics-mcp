@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
+  ACTIVITY_FILE,
   addMarker,
   createComposition,
   createScene,
@@ -25,7 +26,7 @@ import {
 import { EasingSchema, PaintSchema, sequenceDuration, TRANSITION_TYPES, walkLayers, type Project } from '@motion-graphics-mcp/scene-schema';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { compositionArg, confirmArg, defineTool, projectArg, type ToolSpec } from '../toolkit.js';
+import { compositionArg, confirmArg, defineTool, projectArg, READ_ONLY, REMOVES, WRITES, type ToolSpec } from '../toolkit.js';
 
 const dims = {
   width: z.number().int().min(16).max(8192).optional().describe('Pixels; must be even for video encoding'),
@@ -87,7 +88,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
       ...dims,
       background: PaintSchema.optional().describe('Composition background: colour string, gradient object, or "transparent"'),
     },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const dir = s.workspace.resolve(a.dir ?? slugify(a.name));
       if (isProjectDir(dir)) throw new MgmError('CONFLICT', `A project already exists at ${dir}`, { hint: 'Use open_project, or choose another dir.' });
@@ -115,7 +116,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Open project',
     description: 'Open an existing project directory (or its project.mgm.json) so later tools can omit "project".',
     input: { project: z.string().describe('Project directory or project.mgm.json path') },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const dir = s.projectDir(a.project);
       const project = loadProject(dir);
@@ -129,7 +130,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Inspect project',
     description: 'Return the project overview (scenes, compositions, layer tree, assets). Pass full: true for the complete SceneSpec JSON, or compositionId to get one composition in full.',
     input: { project: projectArg, full: z.boolean().optional(), compositionId: compositionArg },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       if (a.compositionId) return { data: getComposition(project, a.compositionId), projectDir: dir };
@@ -142,7 +143,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Save project snapshot',
     description: 'Every edit is already saved as a revision. This records an explicit named checkpoint (a new revision) that can be restored later.',
     input: { project: projectArg, message: z.string().min(1).max(200).describe('Checkpoint label') },
-    annotations: { readOnlyHint: false, idempotentHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { project, dir } = await s.mutate(a.project, `checkpoint: ${a.message}`, () => undefined);
       return { data: { revision: project.revision, dir }, summary: `Checkpoint saved as revision ${project.revision}`, projectDir: dir };
@@ -154,7 +155,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Duplicate project',
     description: 'Copy a project (spec + assets, without renders or history) to a new directory inside the workspace.',
     input: { project: projectArg, dir: z.string().describe('New directory'), name: z.string().optional(), open: z.boolean().default(true) },
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir: srcDir, project } = s.load(a.project);
       const dest = s.workspace.resolve(a.dir);
@@ -179,11 +180,11 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Project status',
     description: 'Revision history, render jobs, recent activity and output files of a project.',
     input: { project: projectArg, historyLimit: z.number().int().min(1).max(200).default(20) },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const history = listHistory(dir).slice(-a.historyLimit).reverse();
-      const activityFile = path.join(dir, META_DIR, 'activity.jsonl');
+      const activityFile = path.join(dir, META_DIR, ACTIVITY_FILE);
       const activity = fs.existsSync(activityFile)
         ? fs.readFileSync(activityFile, 'utf8').trim().split('\n').slice(-15).map((l) => {
             try {
@@ -212,7 +213,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Restore revision',
     description: 'Restore an earlier revision. Non-destructive: the restored state is saved as a NEW revision, so the current state stays in history.',
     input: { project: projectArg, revision: z.number().int().min(1) },
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const dir = s.projectDir(a.project);
       const old = readRevision(dir, a.revision);
@@ -239,6 +240,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
       index: z.number().int().min(0).optional().describe('Position in the sequence (default: end)'),
       transitionIn: z.object({ type: z.enum(TRANSITION_TYPES), duration: z.number().nonnegative().optional(), direction: z.enum(['left', 'right', 'up', 'down']).optional(), easing: EasingSchema.optional() }).optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `create scene ${a.name}`, (p) =>
         createScene(p, {
@@ -259,6 +261,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Update scene',
     description: 'Rename, retime (duration overrides the composition duration; null to clear), reorder or re-point a scene to another composition.',
     input: { project: projectArg, sceneId: z.string(), name: z.string().optional(), duration: z.number().positive().nullable().optional(), compositionId: z.string().optional(), index: z.number().int().min(0).optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { sceneId, project: pa, ...patch } = a;
       const { result, dir } = await s.mutate(pa, `update scene ${sceneId}`, (p) => updateScene(p, sceneId, patch));
@@ -271,6 +274,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Duplicate scene',
     description: 'Duplicate a scene and deep-copy its composition (new ids), inserted right after the original.',
     input: { project: projectArg, sceneId: z.string(), name: z.string().optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `duplicate scene ${a.sceneId}`, (p) => duplicateScene(p, a.sceneId, a.name));
       return { data: { scene: result.scene, compositionId: result.composition.id }, projectDir: dir };
@@ -282,7 +286,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Remove scene',
     description: 'Remove a scene from the sequence (and optionally its composition if nothing else uses it). Destructive: requires confirm: true. The previous state remains restorable from history.',
     input: { project: projectArg, sceneId: z.string(), removeComposition: z.boolean().default(false), confirm: confirmArg },
-    annotations: { destructiveHint: true },
+    annotations: REMOVES,
     handler: async (a, s) => {
       if (a.confirm !== true) throw new MgmError('CONFIRMATION_REQUIRED', `Removing scene "${a.sceneId}" requires confirm: true`, { hint: 'Call again with confirm: true. It can be undone with restore_project_revision.' });
       const { result, project, dir } = await s.mutate(a.project, `remove scene ${a.sceneId}`, (p) => removeScene(p, a.sceneId, a.removeComposition));
@@ -295,6 +299,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Create composition',
     description: 'Create a composition not placed in the sequence: use it as a nested composition (precomp) layer, or as a reduced-motion alternative.',
     input: { project: projectArg, name: z.string().min(1), id: z.string().optional(), ...dims, background: PaintSchema.optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { project: pa, ...init } = a;
       const { result, dir } = await s.mutate(pa, `create composition ${a.name}`, (p) => createComposition(p, init));
@@ -316,6 +321,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
       camera: z.object({ position: z.tuple([z.number(), z.number()]).optional(), zoom: z.number().positive().optional(), rotation: z.number().optional() }).optional(),
       reducedMotionCompositionId: z.string().nullable().optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { project: pa, compositionId, ...patch } = a;
       const { result, dir } = await s.mutate(pa, `update composition ${compositionId}`, (p) => updateComposition(p, compositionId, patch));
@@ -329,6 +335,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Set scene transition',
     description: 'Set the transition INTO a scene from the previous one: cut, crossfade, slide, push, wipe, zoom or blur, with duration (overlap seconds), direction and easing.',
     input: { project: projectArg, sceneId: z.string(), type: z.enum(TRANSITION_TYPES), duration: z.number().nonnegative().max(10).optional(), direction: z.enum(['left', 'right', 'up', 'down']).optional(), easing: EasingSchema.optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { project: pa, sceneId, ...t } = a;
       const { result, project, dir } = await s.mutate(pa, `transition ${t.type} → ${sceneId}`, (p) => setSceneTransition(p, sceneId, t));
@@ -341,6 +348,7 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     title: 'Add marker',
     description: 'Add a named timeline marker (cue, beat, section or note) to a composition.',
     input: { project: projectArg, compositionId: compositionArg, time: z.number().min(0), label: z.string().optional(), kind: z.enum(['marker', 'beat', 'cue', 'event']).optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `marker @${a.time}s`, (p) => addMarker(p, a.compositionId, { time: a.time, ...(a.label ? { label: a.label } : {}), ...(a.kind ? { kind: a.kind } : {}) }));
       return { data: result, projectDir: dir };

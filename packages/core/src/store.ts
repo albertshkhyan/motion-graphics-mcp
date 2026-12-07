@@ -60,14 +60,35 @@ function atomicWrite(file: string, data: string): void {
   fs.renameSync(tmp, file);
 }
 
+/** Revision of the project file currently on disk, or null when it is missing or unreadable. */
+function diskRevision(file: string): number | null {
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as { revision?: unknown };
+    return typeof raw.revision === 'number' ? raw.revision : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Persist a project. Every save bumps the revision and stores a snapshot in .mgm/history,
  * making all edits non-destructive (any revision can be restored).
+ *
+ * Optimistic concurrency: `project.revision` must equal the revision on disk. If another process
+ * (the CLI, a studio, a second server) saved in between, nothing is written and a CONFLICT is thrown,
+ * so its edit is never silently overwritten.
  */
 export function saveProject(dir: string, project: Project, message: string, now: () => Date = () => new Date()): Project {
   const parsed = parseProject(project);
   if (!parsed.ok) {
     throw new MgmError('INVALID_INPUT', 'Refusing to save an invalid project', { details: parsed.issues.slice(0, 30) });
+  }
+  const onDisk = diskRevision(projectFile(dir));
+  if (onDisk !== null && onDisk !== project.revision) {
+    throw new MgmError('CONFLICT', `The project changed on disk: it is at revision ${onDisk}, but this edit was based on revision ${project.revision}`, {
+      hint: 'Another process saved the project in the meantime. Nothing was written: repeat the edit to apply it to the latest revision.',
+      details: { diskRevision: onDisk, baseRevision: project.revision },
+    });
   }
   const next: Project = { ...parsed.project, revision: project.revision + 1, updatedAt: now().toISOString() };
   const json = JSON.stringify(next, null, 2) + '\n';
@@ -106,10 +127,22 @@ export function readRevision(dir: string, revision: number): Project {
   return parsed.project;
 }
 
+export const ACTIVITY_FILE = 'activity.jsonl';
+export const ACTIVITY_ROTATED_FILE = 'activity.1.jsonl';
+/** The activity log is rotated once it reaches this size, keeping one previous file. */
+export const ACTIVITY_MAX_BYTES = 5 * 1024 * 1024;
+
 /** Append a structured activity record (consumed by the studio's activity log). */
-export function appendActivity(dir: string, entry: Record<string, unknown>): void {
-  const file = path.join(dir, META_DIR, 'activity.jsonl');
+export function appendActivity(dir: string, entry: Record<string, unknown>, maxBytes: number = ACTIVITY_MAX_BYTES): void {
+  const file = path.join(dir, META_DIR, ACTIVITY_FILE);
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  let size = 0;
+  try {
+    size = fs.statSync(file).size;
+  } catch {
+    // No log yet.
+  }
+  if (size >= maxBytes) fs.renameSync(file, path.join(dir, META_DIR, ACTIVITY_ROTATED_FILE));
   fs.appendFileSync(file, JSON.stringify({ ts: new Date().toISOString(), ...entry }) + '\n');
 }
 

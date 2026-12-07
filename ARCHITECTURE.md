@@ -113,6 +113,8 @@ It also culls offscreen nodes, which avoids a resvg panic on fully offscreen tra
 
 On cancel or timeout the FFmpeg process is killed and the partial output removed.
 
+A `png-sequence` may be written into an existing folder. The renderer replaces only the `frame_NNNNNN.png` files in it, and on failure deletes only the frames it wrote (plus the folder, if it created it and the folder is now empty). It never deletes a folder recursively.
+
 ## Edits, history and concurrency
 
 - MCP mutations go through `Session.mutate(project, message, fn)`, which:
@@ -121,8 +123,10 @@ On cancel or timeout the FFmpeg process is killed and the partial output removed
   3. applies the pure operation from `core/operations.ts`;
   4. saves.
 - `saveProject` validates, bumps `revision`, writes atomically (temp file + rename) and snapshots to `.mgm/history/r000012.json`.
+- The promise lock only covers one process. Across processes (the CLI, a second server, the Phase 2 studio), `saveProject` checks that the revision on disk is still the one the edit was based on. If another process saved first, it writes nothing and returns `CONFLICT`; repeating the tool call applies the edit to the latest revision.
 - `restore_project_revision` writes the old state as a **new** revision.
-- Every tool call is appended to `.mgm/activity.jsonl`, which the Phase 2 studio will read.
+- Every tool call is appended to `.mgm/activity.jsonl`, which the Phase 2 studio will read. At 5 MB it is rotated to `activity.1.jsonl` (one previous file is kept).
+- The render queue keeps the 100 most recent finished jobs for `get_render_progress`.
 
 ## QA and critique
 

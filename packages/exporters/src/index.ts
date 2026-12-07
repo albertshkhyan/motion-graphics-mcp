@@ -4,7 +4,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { createEngineContext, evaluateTarget, sceneTimeline, targetInfo } from '@motion-graphics-mcp/animation-engine';
 import { MgmError, PROJECT_FILE } from '@motion-graphics-mcp/core';
 import { checkCompatibility, detectFeatures, FORMAT_INFO, type Feature, type OutputFormat, type RendererCapabilities } from '@motion-graphics-mcp/renderer-sdk';
-import { frameToSvg, SvgRasterRenderer } from '@motion-graphics-mcp/renderers';
+import { clearFrameFiles, frameFileName, frameToSvg, listFrameFiles, SvgRasterRenderer } from '@motion-graphics-mcp/renderers';
 import { allLayers, type Composition, type Layer, type Project } from '@motion-graphics-mcp/scene-schema';
 import { exportEasing } from './easing-map.js';
 
@@ -346,9 +346,12 @@ export async function exportProject(project: Project, projectDir: string, o: Exp
       const ctx = createEngineContext(project, projectDir);
       const info = targetInfo(project, o.target);
       const files: string[] = [];
-      for (const f of frameRange(project, o)) {
+      const frames = frameRange(project, o);
+      // Replace an earlier export in the same folder: remove its frame files only.
+      clearFrameFiles(o.outputDir, 'svg');
+      for (const f of frames) {
         const tree = evaluateTarget(ctx, o.target, f / info.fps);
-        const file = path.join(o.outputDir, `frame_${String(f).padStart(6, '0')}.svg`);
+        const file = path.join(o.outputDir, frameFileName(f, 'svg'));
         fs.writeFileSync(file, frameToSvg(tree, { scale: o.scale ?? 1, transparent: o.transparent ?? false }));
         files.push(file);
       }
@@ -357,7 +360,8 @@ export async function exportProject(project: Project, projectDir: string, o: Exp
     case 'png-sequence': {
       const renderer = new SvgRasterRenderer();
       const r = await renderer.renderVideo({ project, projectDir, target: o.target, format: 'png-sequence', output: o.outputDir, scale: o.scale ?? 1, ...(o.startFrame !== undefined ? { startFrame: o.startFrame } : {}), ...(o.endFrame !== undefined ? { endFrame: o.endFrame } : {}) });
-      return { kind: 'png-sequence', files: fs.readdirSync(o.outputDir).filter((f) => f.endsWith('.png')).map((f) => path.join(o.outputDir, f)), details: { frames: r.frames, width: r.width, height: r.height } };
+      // The renderer replaces earlier frame files in outputDir, so this lists exactly this export's frames.
+      return { kind: 'png-sequence', files: listFrameFiles(o.outputDir, 'png'), details: { frames: r.frames, width: r.width, height: r.height } };
     }
     case 'sprite-sheet': {
       const renderer = new SvgRasterRenderer();

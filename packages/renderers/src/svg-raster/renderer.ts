@@ -21,6 +21,7 @@ import {
   type RenderVideoResult,
 } from '@motion-graphics-mcp/renderer-sdk';
 import { frameToSvg } from './serialize.js';
+import { clearFrameFiles, frameFileName } from '../frame-files.js';
 
 const RESVG_OPTIONS: ResvgRenderOptions = {
   fitTo: { mode: 'original' },
@@ -246,9 +247,15 @@ export class SvgRasterRenderer implements Renderer {
 
     let encoder: FrameEncoder | null = null;
     let seqDir: string | null = null;
+    let seqDirCreated = false;
+    const framesWritten: string[] = [];
     if (req.format === 'png-sequence') {
       seqDir = req.output;
+      seqDirCreated = !fs.existsSync(seqDir);
       fs.mkdirSync(seqDir, { recursive: true });
+      // The output may be an existing folder (callers gate that with overwrite). Replace the previous
+      // sequence by removing its frame files only: any other file in the folder is left alone.
+      clearFrameFiles(seqDir, 'png');
     } else {
       const audio = req.includeAudio === false ? [] : findAudioInputs(req.project, req.projectDir, req.target, startFrame / info.fps, duration);
       encoder = await createEncoder({
@@ -293,14 +300,23 @@ export class SvgRasterRenderer implements Renderer {
         let rgba = frame.rgba;
         if (frame.width !== width || frame.height !== height) rgba = cropOrPad(rgba, frame.width, frame.height, width, height);
         if (encoder) await encoder.write(rgba);
-        else fs.writeFileSync(path.join(seqDir!, `frame_${String(startFrame + i).padStart(6, '0')}.png`), encodePng({ rgba, width, height }));
+        else {
+          const file = path.join(seqDir!, frameFileName(startFrame + i, 'png'));
+          fs.writeFileSync(file, encodePng({ rgba, width, height }));
+          framesWritten.push(file);
+        }
         report('rendering', i + 1);
       }
       report('encoding', frameCount);
       if (encoder) await encoder.finish();
     } catch (err) {
       encoder?.abort();
-      if (seqDir && signal?.aborted) fs.rmSync(seqDir, { recursive: true, force: true });
+      if (seqDir) {
+        // Remove the partial sequence: only the frames this render wrote, and the folder only if this
+        // render created it and it is now empty. Never delete a folder recursively.
+        for (const f of framesWritten) fs.rmSync(f, { force: true });
+        if (seqDirCreated && fs.readdirSync(seqDir).length === 0) fs.rmdirSync(seqDir);
+      }
       throw err;
     }
     report('done', frameCount);
