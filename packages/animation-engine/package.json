@@ -1,0 +1,29 @@
+{
+  "name": "@motion-graphics-mcp/animation-engine",
+  "version": "0.1.0",
+  "description": "",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "fonts"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@motion-graphics-mcp/scene-schema": "0.1.0",
+    "@motion-graphics-mcp/timeline": "0.1.0",
+    "opentype.js": "^2.0.0",
+    "svgpath": "^2.7.0",
+    "svg-path-properties": "^2.2.0"
+  }
+}

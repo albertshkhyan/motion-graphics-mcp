@@ -1,0 +1,495 @@
+{
+  "project": "Bottom Nav Notch",
+  "target": "sequence",
+  "timeline": [],
+  "assets": [],
+  "clipping": [],
+  "motion": {
+    "target": "sequence",
+    "fps": 60,
+    "duration": 4.6,
+    "width": 1080,
+    "height": 1920,
+    "sampleStep": 1,
+    "layers": [
+      {
+        "layerId": "active-heart",
+        "visibleFrom": 1.1166666666666667,
+        "visibleTo": 1.9666666666666666,
+        "totalDistance": 414.63055537300096,
+        "peakSpeed": 4248.309901056722,
+        "peakSpeedRelative": 1.9285015541067987,
+        "peakScaleRate": 0.23456116457358245,
+        "movements": [
+          {
+            "start": 1.1166666666666667,
+            "end": 1.35,
+            "duration": 0.2333333333333334,
+            "distance": 302.00555333568883,
+            "peakSpeed": 4248.309901056722,
+            "startAbruptness": 0.5986981497397361,
+            "endAbruptness": 0.029259505815432185,
+            "speedVariation": 1.018350761178345,
+            "overshoot": true
+          },
+          {
+            "start": 1.8,
+            "end": 1.9666666666666666,
+            "duration": 0.16666666666666652,
+            "distance": 112.62500203731207,
+            "peakSpeed": 928.8794551184501,
+            "startAbruptness": 0.11627827119441325,
+            "endAbruptness": 0.8036730757955093,
+            "speedVariation": 0.39139462436435335,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 1,
+        "maxOpacityFlipsPerSecond": 1,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "bubble",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 1398.478510308453,
+        "peakSpeed": 4247.746553613006,
+        "peakSpeedRelative": 1.928245825017817,
+        "peakScaleRate": 0.05942920485297065,
+        "movements": [
+          {
+            "start": 0.9,
+            "end": 1.35,
+            "duration": 0.45000000000000007,
+            "distance": 552.553970689827,
+            "peakSpeed": 4247.746553612883,
+            "startAbruptness": 0.047866461712270644,
+            "endAbruptness": 0.029259505815432407,
+            "speedVariation": 0.8257752952957113,
+            "overshoot": true
+          },
+          {
+            "start": 1.8,
+            "end": 2.25,
+            "duration": 0.44999999999999996,
+            "distance": 293.37056892879883,
+            "peakSpeed": 2256.0231677610254,
+            "startAbruptness": 0.04786646171227178,
+            "endAbruptness": 0.02925950581542949,
+            "speedVariation": 0.8256214936857412,
+            "overshoot": true
+          },
+          {
+            "start": 2.7,
+            "end": 3.15,
+            "duration": 0.44999999999999973,
+            "distance": 552.553970689827,
+            "peakSpeed": 4247.746553613006,
+            "startAbruptness": 0.04786646171226847,
+            "endAbruptness": 0.029259505815431564,
+            "speedVariation": 0.8257752952957149,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "active-bubble",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 1398.478510308453,
+        "peakSpeed": 4247.746553613006,
+        "peakSpeedRelative": 1.928245825017817,
+        "peakScaleRate": 0.05942920485297065,
+        "movements": [
+          {
+            "start": 0.9,
+            "end": 1.35,
+            "duration": 0.45000000000000007,
+            "distance": 552.553970689827,
+            "peakSpeed": 4247.746553612883,
+            "startAbruptness": 0.047866461712270644,
+            "endAbruptness": 0.029259505815432407,
+            "speedVariation": 0.8257752952957113,
+            "overshoot": true
+          },
+          {
+            "start": 1.8,
+            "end": 2.25,
+            "duration": 0.44999999999999996,
+            "distance": 293.37056892879883,
+            "peakSpeed": 2256.0231677610254,
+            "startAbruptness": 0.04786646171227178,
+            "endAbruptness": 0.02925950581542949,
+            "speedVariation": 0.8256214936857412,
+            "overshoot": true
+          },
+          {
+            "start": 2.7,
+            "end": 3.15,
+            "duration": 0.44999999999999973,
+            "distance": 552.553970689827,
+            "peakSpeed": 4247.746553613006,
+            "startAbruptness": 0.04786646171226847,
+            "endAbruptness": 0.029259505815431564,
+            "speedVariation": 0.8257752952957149,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeInOutSine",
+          "easeOutBack",
+          "easeInQuad"
+        ]
+      },
+      {
+        "layerId": "active-search",
+        "visibleFrom": 2.9166666666666665,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 301.8362720399742,
+        "peakSpeed": 4245.763957583832,
+        "peakSpeedRelative": 1.9273458342891565,
+        "peakScaleRate": 0.07171373360320316,
+        "movements": [
+          {
+            "start": 2.9166666666666665,
+            "end": 3.15,
+            "duration": 0.2333333333333334,
+            "distance": 301.8362720399742,
+            "peakSpeed": 4245.763957583832,
+            "startAbruptness": 0.5988635722961339,
+            "endAbruptness": 0.02925950581543194,
+            "speedVariation": 1.0183480307190926,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "active-user",
+        "visibleFrom": 2.0166666666666666,
+        "visibleTo": 2.8666666666666667,
+        "totalDistance": 372.27261066411995,
+        "peakSpeed": 2256.0231677610254,
+        "peakSpeedRelative": 1.0241117730243452,
+        "peakScaleRate": 0.22977304242175448,
+        "movements": [
+          {
+            "start": 2.0166666666666666,
+            "end": 2.25,
+            "duration": 0.2333333333333334,
+            "distance": 160.2817885454124,
+            "peakSpeed": 2256.0231677610254,
+            "startAbruptness": 0.5961639021193724,
+            "endAbruptness": 0.02925950581542949,
+            "speedVariation": 1.0183948548772215,
+            "overshoot": true
+          },
+          {
+            "start": 2.7,
+            "end": 2.8666666666666667,
+            "duration": 0.16666666666666652,
+            "distance": 211.99082211870765,
+            "peakSpeed": 1748.4323333808316,
+            "startAbruptness": 0.11628965782094727,
+            "endAbruptness": 0.8034825580750867,
+            "speedVariation": 0.39137131520564855,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 1,
+        "maxOpacityFlipsPerSecond": 1,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "active-home",
+        "visibleFrom": 0,
+        "visibleTo": 1.0666666666666667,
+        "totalDistance": 212.00911152367033,
+        "peakSpeed": 1748.5749679913295,
+        "peakSpeedRelative": 0.793757899442492,
+        "peakScaleRate": 0.009176487087116847,
+        "movements": [
+          {
+            "start": 0.9,
+            "end": 1.0666666666666667,
+            "duration": 0.16666666666666663,
+            "distance": 212.00911152367033,
+            "peakSpeed": 1748.5749679913295,
+            "startAbruptness": 0.11628644467824278,
+            "endAbruptness": 0.8035363259079374,
+            "speedVariation": 0.3913778901344124,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "content-card-1",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "content-card-2",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "content-card-3",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "nav-bar",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "icon-search",
+        "visibleFrom": 0,
+        "visibleTo": 2.9166666666666665,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "icon-heart",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 1,
+        "maxOpacityFlipsPerSecond": 1,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "icon-user",
+        "visibleFrom": 0,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 1,
+        "maxOpacityFlipsPerSecond": 1,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "icon-home",
+        "visibleFrom": 1.05,
+        "visibleTo": 4.583333333333333,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "hold",
+          "easeOutCubic"
+        ]
+      }
+    ],
+    "simultaneousStarts": [
+      {
+        "time": 0.9,
+        "layerIds": [
+          "bubble",
+          "active-home",
+          "active-bubble"
+        ]
+      }
+    ],
+    "idleSpans": [
+      {
+        "start": 3.15,
+        "end": 4.6
+      }
+    ],
+    "timeToFirstMotion": 0.9
+  },
+  "recommendations": [
+    {
+      "principle": "staggering",
+      "severity": "minor",
+      "layerId": null,
+      "message": "3 layers start moving at 0.90s simultaneously (bubble, active-home, active-bubble)",
+      "suggestion": "Offset their start times by 40–80 ms in order of importance (staging / visual hierarchy)."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "active-heart",
+      "message": "Fast movement (1.93 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "bubble",
+      "message": "Fast movement (1.93 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "bubble",
+      "message": "Fast movement (1.93 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "bubble",
+      "message": "Fast movement (1.93 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "active-search",
+      "message": "Fast movement (1.93 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "active-user",
+      "message": "Fast movement (1.02 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "active-user",
+      "message": "Fast movement (1.02 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "active-home",
+      "message": "Fast movement (0.79 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    }
+  ],
+  "contactSheet": "qa-sequence-r2.png",
+  "renderVerification": {
+    "ok": true,
+    "problems": [],
+    "probe": {
+      "file": "renders/bottom-nav-notch.mp4",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "h264",
+      "width": 540,
+      "height": 960,
+      "fps": 60,
+      "frames": 276,
+      "duration": 4.6,
+      "pixelFormat": "yuv420p",
+      "hasAlpha": false,
+      "audioCodec": null,
+      "sizeBytes": 57447
+    },
+    "decodedFrames": 276,
+    "expected": {
+      "width": 540,
+      "height": 960,
+      "fps": 60,
+      "frames": 276
+    }
+  },
+  "generatedAt": "2026-12-07T19:38:40.802Z",
+  "score": 94,
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "recommendations": 9
+  }
+}

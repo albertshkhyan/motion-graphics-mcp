@@ -1,0 +1,1303 @@
+{
+  "project": "Character From Phone",
+  "target": "sequence",
+  "timeline": [],
+  "assets": [],
+  "clipping": [],
+  "motion": {
+    "target": "sequence",
+    "fps": 30,
+    "duration": 6,
+    "width": 1080,
+    "height": 1920,
+    "sampleStep": 1,
+    "layers": [
+      {
+        "layerId": "phone-buddy-belly",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1671.1202507827693,
+        "peakSpeed": 7173.81943500588,
+        "peakSpeedRelative": 3.2565237121353023,
+        "peakScaleRate": 0.20716327493200093,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1671.1202507827693,
+            "peakSpeed": 7173.81943500588,
+            "startAbruptness": 0.28547452644845867,
+            "endAbruptness": 0.007150557015030122,
+            "speedVariation": 1.4489451959134942,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "phone-buddy-mouth",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1661.5740350375554,
+        "peakSpeed": 7107.173360625721,
+        "peakSpeedRelative": 3.2262700204295056,
+        "peakScaleRate": 2.2488208639649243,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1654.8905225375563,
+            "peakSpeed": 7107.173360625721,
+            "startAbruptness": 0.27629562830906684,
+            "endAbruptness": 0.007459294207663032,
+            "speedVariation": 1.4461867267526887,
+            "overshoot": true
+          },
+          {
+            "start": 3.2,
+            "end": 3.3333333333333335,
+            "duration": 0.1333333333333333,
+            "distance": 2.0902218749999975,
+            "peakSpeed": 26.41865624999923,
+            "startAbruptness": 1,
+            "endAbruptness": 0.23653029286832308,
+            "speedVariation": 0.4809732895592634,
+            "overshoot": false
+          },
+          {
+            "start": 3.8,
+            "end": 4,
+            "duration": 0.20000000000000018,
+            "distance": 1.139118749999966,
+            "peakSpeed": 6.804000000000769,
+            "startAbruptness": 0.6857638888889176,
+            "endAbruptness": 0.6857638888889176,
+            "speedVariation": 0.15356340598195586,
+            "overshoot": false
+          },
+          {
+            "start": 4.3,
+            "end": 4.433333333333334,
+            "duration": 0.13333333333333375,
+            "distance": 2.0902218749999975,
+            "peakSpeed": 26.41865624999923,
+            "startAbruptness": 1,
+            "endAbruptness": 0.23653029286832308,
+            "speedVariation": 0.4809732895592634,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutBack",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-arm-l",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1662.8740505373755,
+        "peakSpeed": 7104.7259612864145,
+        "peakSpeedRelative": 3.2251590342869463,
+        "peakScaleRate": 0.47702594260605363,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1662.8740505373755,
+            "peakSpeed": 7104.7259612864145,
+            "startAbruptness": 0.27748636574680585,
+            "endAbruptness": 0.007507423182922374,
+            "speedVariation": 1.4357755207979919,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "phone-buddy-arm-r",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 2393.6932606157657,
+        "peakSpeed": 7104.725961286411,
+        "peakSpeedRelative": 3.2251590342869445,
+        "peakScaleRate": 2.1035050599994674,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1662.8740505373762,
+            "peakSpeed": 7104.725961286411,
+            "startAbruptness": 0.27748636574680685,
+            "endAbruptness": 0.007507423182922657,
+            "speedVariation": 1.435775520797992,
+            "overshoot": true
+          },
+          {
+            "start": 3,
+            "end": 3.566666666666667,
+            "duration": 0.5666666666666669,
+            "distance": 403.5773214195875,
+            "peakSpeed": 2572.240278837929,
+            "startAbruptness": 0.7333050323714085,
+            "endAbruptness": 0.019974594392348343,
+            "speedVariation": 1.0770219476889336,
+            "overshoot": true
+          },
+          {
+            "start": 3.6,
+            "end": 3.7333333333333334,
+            "duration": 0.1333333333333333,
+            "distance": 36.49464996801663,
+            "peakSpeed": 434.5096414228829,
+            "startAbruptness": 0.2282232044773339,
+            "endAbruptness": 0.3695437804701566,
+            "speedVariation": 0.5332821201186199,
+            "overshoot": false
+          },
+          {
+            "start": 3.7666666666666666,
+            "end": 3.933333333333333,
+            "duration": 0.16666666666666652,
+            "distance": 36.49462373009288,
+            "peakSpeed": 462.2451614442644,
+            "startAbruptness": 0.04042516721365601,
+            "endAbruptness": 0.040425167213656896,
+            "speedVariation": 0.7956829103452591,
+            "overshoot": false
+          },
+          {
+            "start": 3.966666666666667,
+            "end": 4.1,
+            "duration": 0.13333333333333286,
+            "distance": 36.494649968016695,
+            "peakSpeed": 434.5096414228801,
+            "startAbruptness": 0.36954378047015957,
+            "endAbruptness": 0.2282232044773412,
+            "speedVariation": 0.5332821201186148,
+            "overshoot": false
+          },
+          {
+            "start": 4.133333333333334,
+            "end": 4.266666666666667,
+            "duration": 0.13333333333333286,
+            "distance": 36.42507487826692,
+            "peakSpeed": 455.2607810546241,
+            "startAbruptness": 0.11285719830824699,
+            "endAbruptness": 0.5087299369014713,
+            "speedVariation": 0.5511776471135866,
+            "overshoot": false
+          },
+          {
+            "start": 4.333333333333333,
+            "end": 4.7,
+            "duration": 0.36666666666666714,
+            "distance": 181.2601942030077,
+            "peakSpeed": 2987.573011394083,
+            "startAbruptness": 0.041853195766733964,
+            "endAbruptness": 0.09696123188893437,
+            "speedVariation": 1.627414971615462,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutBack",
+          "easeInOutSine",
+          "easeInOutCubic",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-cheek-l",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1655.5952365433939,
+        "peakSpeed": 7095.82119182544,
+        "peakSpeedRelative": 3.2211167534401133,
+        "peakScaleRate": 4.361123806980369,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1655.5952365433939,
+            "peakSpeed": 7095.82119182544,
+            "startAbruptness": 0.2752248419344143,
+            "endAbruptness": 0.007524552775574513,
+            "speedVariation": 1.4414866877379686,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutBack",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-cheek-r",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1655.5952365433939,
+        "peakSpeed": 7095.82119182544,
+        "peakSpeedRelative": 3.2211167534401133,
+        "peakScaleRate": 4.361123806980369,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1655.5952365433939,
+            "peakSpeed": 7095.82119182544,
+            "startAbruptness": 0.2752248419344144,
+            "endAbruptness": 0.007524552775574525,
+            "speedVariation": 1.4414866877379684,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutBack",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-body",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1676.6628407936316,
+        "peakSpeed": 7071.388030047204,
+        "peakSpeedRelative": 3.210025427346094,
+        "peakScaleRate": 0.22634587749142085,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1646.7038536109371,
+            "peakSpeed": 7071.388030047204,
+            "startAbruptness": 0.27129566539969374,
+            "endAbruptness": 0.007627470658525264,
+            "speedVariation": 1.4440561131759357,
+            "overshoot": true
+          },
+          {
+            "start": 1.7,
+            "end": 2.3,
+            "duration": 0.5999999999999999,
+            "distance": 5.092885922968492,
+            "peakSpeed": 10.792884519194672,
+            "startAbruptness": 0.4432376961499052,
+            "endAbruptness": 0.4432376961500632,
+            "speedVariation": 0.23706825608584833,
+            "overshoot": false
+          },
+          {
+            "start": 2.5,
+            "end": 3.1,
+            "duration": 0.6000000000000001,
+            "distance": 5.092885922968492,
+            "peakSpeed": 10.792884519196377,
+            "startAbruptness": 0.44323769614999314,
+            "endAbruptness": 0.44323769614983516,
+            "speedVariation": 0.23706825608584828,
+            "overshoot": false
+          },
+          {
+            "start": 3.3,
+            "end": 3.9,
+            "duration": 0.6000000000000001,
+            "distance": 5.092885922968492,
+            "peakSpeed": 10.792884519194672,
+            "startAbruptness": 0.4432376961499052,
+            "endAbruptness": 0.4432376961500632,
+            "speedVariation": 0.23706825608584833,
+            "overshoot": false
+          },
+          {
+            "start": 4.1,
+            "end": 4.7,
+            "duration": 0.6000000000000005,
+            "distance": 5.092885922968492,
+            "peakSpeed": 10.792884519196377,
+            "startAbruptness": 0.44323769614999314,
+            "endAbruptness": 0.44323769614983516,
+            "speedVariation": 0.23706825608584933,
+            "overshoot": false
+          },
+          {
+            "start": 4.9,
+            "end": 5.5,
+            "duration": 0.5999999999999996,
+            "distance": 5.092885922968492,
+            "peakSpeed": 10.792884519194672,
+            "startAbruptness": 0.4432376961499052,
+            "endAbruptness": 0.4432376961500632,
+            "speedVariation": 0.23706825608584833,
+            "overshoot": false
+          },
+          {
+            "start": 5.7,
+            "end": 5.966666666666667,
+            "duration": 0.2666666666666666,
+            "distance": 2.1866801441777852,
+            "peakSpeed": 10.608215272720827,
+            "startAbruptness": 0.4509536379227872,
+            "endAbruptness": 1,
+            "speedVariation": 0.23798797953240636,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeInOutSine"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-pupil-r",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1772.669376793548,
+        "peakSpeed": 7029.66883286242,
+        "peakSpeedRelative": 3.1910871816717536,
+        "peakScaleRate": 8.044372240930995,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1638.3579073577725,
+            "peakSpeed": 7029.66883286242,
+            "startAbruptness": 0.2656080184968494,
+            "endAbruptness": 0.007830221208968329,
+            "speedVariation": 1.4401301061472276,
+            "overshoot": true
+          },
+          {
+            "start": 1.5333333333333334,
+            "end": 1.9333333333333333,
+            "duration": 0.3999999999999999,
+            "distance": 33.545761065509055,
+            "peakSpeed": 213.88100680958445,
+            "startAbruptness": 0.0653861927100201,
+            "endAbruptness": 0.02212445167800216,
+            "speedVariation": 0.7280431500383615,
+            "overshoot": false
+          },
+          {
+            "start": 2.466666666666667,
+            "end": 2.8333333333333335,
+            "duration": 0.3666666666666667,
+            "distance": 53.736935113941975,
+            "peakSpeed": 307.54629629629676,
+            "startAbruptness": 0.28493150684931107,
+            "endAbruptness": 0.284931506849322,
+            "speedVariation": 0.6156440848028134,
+            "overshoot": false
+          },
+          {
+            "start": 3.2666666666666666,
+            "end": 3.566666666666667,
+            "duration": 0.30000000000000027,
+            "distance": 31.856559521483504,
+            "peakSpeed": 207.29800000000014,
+            "startAbruptness": 0.09130816505707266,
+            "endAbruptness": 0.11561196206830286,
+            "speedVariation": 0.561929217106107,
+            "overshoot": false
+          },
+          {
+            "start": 4.9,
+            "end": 5.066666666666666,
+            "duration": 0.16666666666666607,
+            "distance": 14.91718904348256,
+            "peakSpeed": 167.81837673917843,
+            "startAbruptness": 0.3333333333333364,
+            "endAbruptness": 0.142809917355384,
+            "speedVariation": 0.542398557902806,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutCubic",
+          "hold",
+          "easeInOutCubic",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-pupil-l",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1772.3008276220035,
+        "peakSpeed": 7029.575962689436,
+        "peakSpeedRelative": 3.191045023666076,
+        "peakScaleRate": 8.044372240930995,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1637.989358186228,
+            "peakSpeed": 7029.575962689436,
+            "startAbruptness": 0.26553200684113415,
+            "endAbruptness": 0.00782928245419099,
+            "speedVariation": 1.4405482736959125,
+            "overshoot": true
+          },
+          {
+            "start": 1.5333333333333334,
+            "end": 1.9333333333333333,
+            "duration": 0.3999999999999999,
+            "distance": 33.545761065509055,
+            "peakSpeed": 213.88100680958613,
+            "startAbruptness": 0.06538619271001958,
+            "endAbruptness": 0.022124451677994175,
+            "speedVariation": 0.7280431500383654,
+            "overshoot": false
+          },
+          {
+            "start": 2.466666666666667,
+            "end": 2.8333333333333335,
+            "duration": 0.3666666666666667,
+            "distance": 53.736935113941975,
+            "peakSpeed": 307.54629629629676,
+            "startAbruptness": 0.28493150684931107,
+            "endAbruptness": 0.284931506849322,
+            "speedVariation": 0.6156440848028134,
+            "overshoot": false
+          },
+          {
+            "start": 3.2666666666666666,
+            "end": 3.566666666666667,
+            "duration": 0.30000000000000027,
+            "distance": 31.856559521483504,
+            "peakSpeed": 207.29799999999844,
+            "startAbruptness": 0.09130816505707343,
+            "endAbruptness": 0.1156119620683038,
+            "speedVariation": 0.5619292171061055,
+            "overshoot": false
+          },
+          {
+            "start": 4.9,
+            "end": 5.066666666666666,
+            "duration": 0.16666666666666607,
+            "distance": 14.91718904348256,
+            "peakSpeed": 167.81837673917835,
+            "startAbruptness": 0.333333333333337,
+            "endAbruptness": 0.1428099173553841,
+            "speedVariation": 0.5423985579028057,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutCubic",
+          "hold",
+          "easeInOutCubic",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-eye-l",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1636.3690957108713,
+        "peakSpeed": 7021.74123499084,
+        "peakSpeedRelative": 3.187488483560801,
+        "peakScaleRate": 7.8265547034788225,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1636.3690957108713,
+            "peakSpeed": 7021.74123499084,
+            "startAbruptness": 0.26444872181577256,
+            "endAbruptness": 0.007867426820124755,
+            "speedVariation": 1.4398781961497853,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeInQuad",
+          "easeOutQuad",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-eye-r",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1636.3690957108713,
+        "peakSpeed": 7021.74123499084,
+        "peakSpeedRelative": 3.187488483560801,
+        "peakScaleRate": 7.826554703478836,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.5,
+            "duration": 1.1,
+            "distance": 1636.3690957108713,
+            "peakSpeed": 7021.74123499084,
+            "startAbruptness": 0.26444872181577256,
+            "endAbruptness": 0.007867426820124748,
+            "speedVariation": 1.439878196149785,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeInQuad",
+          "easeOutQuad",
+          "easeInOutCubic(default)"
+        ]
+      },
+      {
+        "layerId": "phone-buddy",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1971.403194889997,
+        "peakSpeed": 7017.620102258826,
+        "peakSpeedRelative": 3.185617713522016,
+        "peakScaleRate": 1.5040018320425794,
+        "movements": [
+          {
+            "start": 0.4,
+            "end": 1.3333333333333333,
+            "duration": 0.9333333333333332,
+            "distance": 1627.094129329059,
+            "peakSpeed": 7017.620102258826,
+            "startAbruptness": 0.26375842370804875,
+            "endAbruptness": 0.0057471024354209255,
+            "speedVariation": 1.2780557155147148,
+            "overshoot": true
+          },
+          {
+            "start": 1.3666666666666667,
+            "end": 1.5,
+            "duration": 0.1333333333333333,
+            "distance": 7.639115673991057,
+            "peakSpeed": 80.74727222941362,
+            "startAbruptness": 0.31755808516850037,
+            "endAbruptness": 0.6940525349083093,
+            "speedVariation": 0.35371083046335655,
+            "overshoot": false
+          },
+          {
+            "start": 3,
+            "end": 3.566666666666667,
+            "duration": 0.5666666666666669,
+            "distance": 184.84131388413155,
+            "peakSpeed": 889.3480189319584,
+            "startAbruptness": 1,
+            "endAbruptness": 0.04635335444536764,
+            "speedVariation": 0.8588717582762789,
+            "overshoot": true
+          },
+          {
+            "start": 3.6,
+            "end": 3.7333333333333334,
+            "duration": 0.1333333333333333,
+            "distance": 22.71901363841368,
+            "peakSpeed": 288.4430648629802,
+            "startAbruptness": 0.27356772589736,
+            "endAbruptness": 0.2407436097118723,
+            "speedVariation": 0.5722428033307116,
+            "overshoot": false
+          },
+          {
+            "start": 3.7666666666666666,
+            "end": 3.933333333333333,
+            "duration": 0.16666666666666652,
+            "distance": 22.719525186977354,
+            "peakSpeed": 291.7655402036449,
+            "startAbruptness": 0.025579729023479564,
+            "endAbruptness": 0.051740006216253194,
+            "speedVariation": 0.8277028506931892,
+            "overshoot": false
+          },
+          {
+            "start": 3.966666666666667,
+            "end": 4.1,
+            "duration": 0.13333333333333286,
+            "distance": 22.71915450095475,
+            "peakSpeed": 301.2794986714491,
+            "startAbruptness": 0.419546339999568,
+            "endAbruptness": 0.137679127158373,
+            "speedVariation": 0.5678691130810604,
+            "overshoot": false
+          },
+          {
+            "start": 4.133333333333334,
+            "end": 4.266666666666667,
+            "duration": 0.13333333333333286,
+            "distance": 22.66244761361387,
+            "peakSpeed": 302.0678876621637,
+            "startAbruptness": 0.06924570175604972,
+            "endAbruptness": 0.595336448710845,
+            "speedVariation": 0.586976469405653,
+            "overshoot": false
+          },
+          {
+            "start": 4.333333333333333,
+            "end": 4.7,
+            "duration": 0.36666666666666714,
+            "distance": 58.36754647835008,
+            "peakSpeed": 434.0505516810459,
+            "startAbruptness": 0.2281917824101396,
+            "endAbruptness": 0.5249749906062673,
+            "speedVariation": 0.678048091712321,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "spring",
+          "easeOutQuad",
+          "easeInOutSine"
+        ]
+      },
+      {
+        "layerId": "phone-buddy-antenna",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1655.198676755768,
+        "peakSpeed": 6844.910288525672,
+        "peakSpeedRelative": 3.107216854839123,
+        "peakScaleRate": 0.7656960100040253,
+        "movements": [
+          {
+            "start": 0,
+            "end": 0.13333333333333333,
+            "duration": 0.13333333333333333,
+            "distance": 1.0368121062041709,
+            "peakSpeed": 10.446997807461212,
+            "startAbruptness": 1,
+            "endAbruptness": 0.475481337497192,
+            "speedVariation": 0.2629190299808322,
+            "overshoot": false
+          },
+          {
+            "start": 0.26666666666666666,
+            "end": 1.7333333333333334,
+            "duration": 1.4666666666666668,
+            "distance": 1601.7683114125507,
+            "peakSpeed": 6844.910288525672,
+            "startAbruptness": 0.0007908499190983756,
+            "endAbruptness": 0.0009015896615498566,
+            "speedVariation": 1.740506840385099,
+            "overshoot": true
+          },
+          {
+            "start": 1.8666666666666667,
+            "end": 2.533333333333333,
+            "duration": 0.6666666666666665,
+            "distance": 9.824748063001941,
+            "peakSpeed": 19.749672612689547,
+            "startAbruptness": 0.34056918433638417,
+            "endAbruptness": 0.31096175955104516,
+            "speedVariation": 0.30309949417795456,
+            "overshoot": false
+          },
+          {
+            "start": 2.6666666666666665,
+            "end": 3.3333333333333335,
+            "duration": 0.666666666666667,
+            "distance": 9.824925073264101,
+            "peakSpeed": 19.726703888615152,
+            "startAbruptness": 0.3392746618757734,
+            "endAbruptness": 0.31283991411928813,
+            "speedVariation": 0.3029846293144872,
+            "overshoot": false
+          },
+          {
+            "start": 3.466666666666667,
+            "end": 4.133333333333334,
+            "duration": 0.666666666666667,
+            "distance": 9.824748063001941,
+            "peakSpeed": 19.749672612689547,
+            "startAbruptness": 0.34056918433638417,
+            "endAbruptness": 0.31096175955104516,
+            "speedVariation": 0.3030994941779496,
+            "overshoot": false
+          },
+          {
+            "start": 4.266666666666667,
+            "end": 4.933333333333334,
+            "duration": 0.666666666666667,
+            "distance": 9.824925073264103,
+            "peakSpeed": 19.726703888615152,
+            "startAbruptness": 0.3392746618757734,
+            "endAbruptness": 0.3128399141191161,
+            "speedVariation": 0.30298462931449005,
+            "overshoot": false
+          },
+          {
+            "start": 5.066666666666666,
+            "end": 5.733333333333333,
+            "duration": 0.666666666666667,
+            "distance": 9.824748063001941,
+            "peakSpeed": 19.74967261268273,
+            "startAbruptness": 0.34056918433650174,
+            "endAbruptness": 0.3109617595511525,
+            "speedVariation": 0.3030994941779476,
+            "overshoot": false
+          },
+          {
+            "start": 5.866666666666666,
+            "end": 5.966666666666667,
+            "duration": 0.10000000000000053,
+            "distance": 0.9031429297287966,
+            "peakSpeed": 11.316607586849262,
+            "startAbruptness": 0.5914114049082081,
+            "endAbruptness": 1,
+            "speedVariation": 0.20905353490137973,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "phone-buddy-antenna-tip",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 1714.33285281783,
+        "peakSpeed": 6799.792025615144,
+        "peakSpeedRelative": 3.0867356182608052,
+        "peakScaleRate": 0.05151150760403156,
+        "movements": [
+          {
+            "start": 0,
+            "end": 0.16666666666666666,
+            "duration": 0.16666666666666666,
+            "distance": 2.414651957074578,
+            "peakSpeed": 22.241995332014753,
+            "startAbruptness": 1,
+            "endAbruptness": 0.27953275007980444,
+            "speedVariation": 0.392022769782414,
+            "overshoot": false
+          },
+          {
+            "start": 0.23333333333333334,
+            "end": 1.7666666666666666,
+            "duration": 1.5333333333333332,
+            "distance": 1600.5058292279907,
+            "peakSpeed": 6799.792025615144,
+            "startAbruptness": 0.001059154925669492,
+            "endAbruptness": 0.0011354878518597489,
+            "speedVariation": 1.7764426282788428,
+            "overshoot": true
+          },
+          {
+            "start": 1.8333333333333333,
+            "end": 2.566666666666667,
+            "duration": 0.7333333333333336,
+            "distance": 21.58256668782382,
+            "peakSpeed": 42.661667103264,
+            "startAbruptness": 0.20966282831054162,
+            "endAbruptness": 0.18098404878489732,
+            "speedVariation": 0.3850133103138995,
+            "overshoot": false
+          },
+          {
+            "start": 2.6333333333333333,
+            "end": 3.3666666666666667,
+            "duration": 0.7333333333333334,
+            "distance": 21.582566687823707,
+            "peakSpeed": 42.66166710325377,
+            "startAbruptness": 0.20966282831051242,
+            "endAbruptness": 0.18098404878486124,
+            "speedVariation": 0.3850133103139076,
+            "overshoot": false
+          },
+          {
+            "start": 3.433333333333333,
+            "end": 4.166666666666667,
+            "duration": 0.7333333333333338,
+            "distance": 21.582566687823817,
+            "peakSpeed": 42.661667103264,
+            "startAbruptness": 0.20966282831054162,
+            "endAbruptness": 0.18098404878489732,
+            "speedVariation": 0.3850133103139009,
+            "overshoot": false
+          },
+          {
+            "start": 4.233333333333333,
+            "end": 4.966666666666667,
+            "duration": 0.7333333333333334,
+            "distance": 21.58256668782359,
+            "peakSpeed": 42.66166710325377,
+            "startAbruptness": 0.2096628283104329,
+            "endAbruptness": 0.18098404878486124,
+            "speedVariation": 0.3850133103139191,
+            "overshoot": false
+          },
+          {
+            "start": 5.033333333333333,
+            "end": 5.766666666666667,
+            "duration": 0.7333333333333334,
+            "distance": 21.582566687823817,
+            "peakSpeed": 42.661667103264,
+            "startAbruptness": 0.20966282831054162,
+            "endAbruptness": 0.18098404878489732,
+            "speedVariation": 0.38501331031390285,
+            "overshoot": false
+          },
+          {
+            "start": 5.833333333333333,
+            "end": 5.966666666666667,
+            "duration": 0.13333333333333375,
+            "distance": 2.232128050069492,
+            "peakSpeed": 24.248430302815414,
+            "startAbruptness": 0.36887195062152967,
+            "endAbruptness": 1,
+            "speedVariation": 0.34099129897436375,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0.016666666666666666,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "sparkles",
+        "visibleFrom": 1,
+        "visibleTo": 2.1666666666666665,
+        "totalDistance": 275.45119713754644,
+        "peakSpeed": 1743.290674206059,
+        "peakSpeedRelative": 0.7913591175705019,
+        "peakScaleRate": 17.000909158268477,
+        "movements": [
+          {
+            "start": 1,
+            "end": 2.1666666666666665,
+            "duration": 1.1666666666666665,
+            "distance": 275.45119713754644,
+            "peakSpeed": 1743.290674206059,
+            "startAbruptness": 0.1777867504811346,
+            "endAbruptness": 0.671631000345658,
+            "speedVariation": 1.532479512141818,
+            "overshoot": true
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "screen-glow",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeInOutSine",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "phone-body",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "phone-screen",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "dynamic-island",
+        "visibleFrom": 0,
+        "visibleTo": 5.966666666666667,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "screen-ripple",
+        "visibleFrom": 0.4666666666666667,
+        "visibleTo": 1.4666666666666666,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 10.857783890904477,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutCubic",
+          "easeInCubic"
+        ]
+      }
+    ],
+    "simultaneousStarts": [
+      {
+        "time": 0.4,
+        "layerIds": [
+          "phone-buddy-arm-l",
+          "phone-buddy-arm-r",
+          "phone-buddy-body",
+          "phone-buddy-belly",
+          "phone-buddy-eye-l",
+          "phone-buddy-eye-r",
+          "phone-buddy-pupil-l",
+          "phone-buddy-pupil-r",
+          "phone-buddy-cheek-l",
+          "phone-buddy-cheek-r",
+          "phone-buddy-mouth",
+          "phone-buddy"
+        ]
+      }
+    ],
+    "idleSpans": [],
+    "timeToFirstMotion": 0
+  },
+  "recommendations": [
+    {
+      "principle": "staggering",
+      "severity": "minor",
+      "layerId": null,
+      "message": "12 layers start moving at 0.40s simultaneously (phone-buddy-arm-l, phone-buddy-arm-r, phone-buddy-body, phone-buddy-belly, phone-buddy-eye-l, phone-buddy-eye-r)",
+      "suggestion": "Offset their start times by 40–80 ms in order of importance (staging / visual hierarchy)."
+    },
+    {
+      "principle": "reduced-motion",
+      "severity": "minor",
+      "layerId": null,
+      "message": "Large movement or camera zoom without a reduced-motion alternative",
+      "suggestion": "duplicate_scene, replace slides/zooms with short cross-fades, and set reducedMotionCompositionId on the original composition."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-belly",
+      "message": "Fast movement (3.26 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-belly",
+      "message": "Long straight travel (1671px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-mouth",
+      "message": "Fast movement (3.23 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-mouth",
+      "message": "Long straight travel (1655px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-l",
+      "message": "Fast movement (3.23 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-l",
+      "message": "Long straight travel (1663px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "Fast movement (3.23 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "Long straight travel (1663px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "anticipation",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "Large move (404px) at 3.00s starts without anticipation",
+      "suggestion": "Precede it with a 5–15% counter-move or use easeInOutBack."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "Fast movement (3.23 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "follow-through",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "The 181px move ending at 4.70s stops dead without follow-through",
+      "suggestion": "Add a small overshoot-and-settle with easeOutBack or a spring easing for a livelier landing.",
+      "toolCall": {
+        "tool": "set_easing",
+        "arguments": {
+          "compositionId": "main",
+          "layerId": "phone-buddy-arm-r",
+          "property": "transform.rotation",
+          "time": 4.27,
+          "easing": {
+            "type": "spring",
+            "stiffness": 180,
+            "damping": 14,
+            "mass": 1,
+            "velocity": 0
+          }
+        }
+      }
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-arm-r",
+      "message": "Fast movement (3.23 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-cheek-l",
+      "message": "Fast movement (3.22 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-cheek-l",
+      "message": "Long straight travel (1656px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-cheek-r",
+      "message": "Fast movement (3.22 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-cheek-r",
+      "message": "Long straight travel (1656px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-body",
+      "message": "Fast movement (3.21 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-body",
+      "message": "Long straight travel (1647px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-pupil-r",
+      "message": "Fast movement (3.19 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-pupil-r",
+      "message": "Long straight travel (1638px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-pupil-l",
+      "message": "Fast movement (3.19 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-pupil-l",
+      "message": "Long straight travel (1638px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-eye-l",
+      "message": "Long straight travel (1636px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-eye-r",
+      "message": "Long straight travel (1636px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy",
+      "message": "Long straight travel (1627px) at 0.40s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-antenna",
+      "message": "Fast movement (3.11 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-antenna",
+      "message": "Long straight travel (1602px) at 0.27s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-antenna-tip",
+      "message": "Fast movement (3.09 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    },
+    {
+      "principle": "arcs",
+      "severity": "suggestion",
+      "layerId": "phone-buddy-antenna-tip",
+      "message": "Long straight travel (1601px) at 0.23s",
+      "suggestion": "Curve the path with create_motion_path for a more natural arc."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "sparkles",
+      "message": "Fast movement (0.79 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    }
+  ],
+  "contactSheet": "qa-sequence-r5.png",
+  "renderVerification": {
+    "ok": true,
+    "problems": [],
+    "probe": {
+      "file": "renders/character-from-phone.mp4",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "h264",
+      "width": 540,
+      "height": 960,
+      "fps": 30,
+      "frames": 180,
+      "duration": 6,
+      "pixelFormat": "yuv420p",
+      "hasAlpha": false,
+      "audioCodec": null,
+      "sizeBytes": 224321
+    },
+    "decodedFrames": 180,
+    "expected": {
+      "width": 540,
+      "height": 960,
+      "fps": 30,
+      "frames": 180
+    }
+  },
+  "generatedAt": "2026-12-07T19:38:50.124Z",
+  "score": 81,
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "recommendations": 32
+  }
+}

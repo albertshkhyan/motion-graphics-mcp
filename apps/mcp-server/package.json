@@ -1,0 +1,40 @@
+{
+  "name": "@motion-graphics-mcp/mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server (stdio) exposing the motion graphics engine as tools",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@motion-graphics-mcp/scene-schema": "0.1.0",
+    "@motion-graphics-mcp/core": "0.1.0",
+    "@motion-graphics-mcp/timeline": "0.1.0",
+    "@motion-graphics-mcp/animation-engine": "0.1.0",
+    "@motion-graphics-mcp/renderer-sdk": "0.1.0",
+    "@motion-graphics-mcp/renderers": "0.1.0",
+    "@motion-graphics-mcp/ffmpeg": "0.1.0",
+    "@motion-graphics-mcp/asset-manager": "0.1.0",
+    "@motion-graphics-mcp/visual-qa": "0.1.0",
+    "@motion-graphics-mcp/motion-design": "0.1.0",
+    "@motion-graphics-mcp/presets": "0.1.0",
+    "@motion-graphics-mcp/exporters": "0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "motion-graphics-mcp": "./dist/index.js"
+  }
+}

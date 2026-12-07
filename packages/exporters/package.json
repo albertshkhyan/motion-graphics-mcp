@@ -1,0 +1,30 @@
+{
+  "name": "@motion-graphics-mcp/exporters",
+  "version": "0.1.0",
+  "description": "",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@motion-graphics-mcp/scene-schema": "0.1.0",
+    "@motion-graphics-mcp/animation-engine": "0.1.0",
+    "@motion-graphics-mcp/renderers": "0.1.0",
+    "@motion-graphics-mcp/renderer-sdk": "0.1.0",
+    "@motion-graphics-mcp/core": "0.1.0",
+    "@motion-graphics-mcp/timeline": "0.1.0",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

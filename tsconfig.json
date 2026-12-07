@@ -1,0 +1,47 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/scene-schema"
+    },
+    {
+      "path": "./packages/timeline"
+    },
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/animation-engine"
+    },
+    {
+      "path": "./packages/renderer-sdk"
+    },
+    {
+      "path": "./integrations/ffmpeg"
+    },
+    {
+      "path": "./packages/renderers"
+    },
+    {
+      "path": "./packages/asset-manager"
+    },
+    {
+      "path": "./packages/visual-qa"
+    },
+    {
+      "path": "./packages/motion-design"
+    },
+    {
+      "path": "./packages/presets"
+    },
+    {
+      "path": "./packages/exporters"
+    },
+    {
+      "path": "./apps/mcp-server"
+    },
+    {
+      "path": "./apps/cli"
+    }
+  ]
+}

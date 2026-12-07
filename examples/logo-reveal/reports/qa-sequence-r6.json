@@ -1,0 +1,308 @@
+{
+  "project": "Logo Reveal",
+  "target": "sequence",
+  "timeline": [],
+  "assets": [],
+  "clipping": [
+    {
+      "layerId": "backdrop-2",
+      "kind": "partially-outside",
+      "frames": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "firstTime": 0.06666666666666667,
+      "maxOverflow": 73,
+      "message": "Layer \"backdrop-2\" is cut off by the frame edge for 133 frames (overflow up to 73px)"
+    }
+  ],
+  "motion": {
+    "target": "sequence",
+    "fps": 30,
+    "duration": 4.5,
+    "width": 1920,
+    "height": 1080,
+    "sampleStep": 1,
+    "layers": [
+      {
+        "layerId": "logo-burst",
+        "visibleFrom": 1.0333333333333334,
+        "visibleTo": 2.1,
+        "totalDistance": 322.4247369214301,
+        "peakSpeed": 4174.58620634208,
+        "peakSpeedRelative": 1.8950350078465277,
+        "peakScaleRate": 28.369030039252237,
+        "movements": [
+          {
+            "start": 1.0333333333333334,
+            "end": 2.1,
+            "duration": 1.0666666666666667,
+            "distance": 322.4247369214301,
+            "peakSpeed": 4174.58620634208,
+            "startAbruptness": 0.0045446271642582735,
+            "endAbruptness": 1,
+            "speedVariation": 2.641167834857787,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "wordmark",
+        "visibleFrom": 1.3333333333333333,
+        "visibleTo": 4.466666666666667,
+        "totalDistance": 128.52700349484775,
+        "peakSpeed": 654.0907336145674,
+        "peakSpeedRelative": 0.2969216054574516,
+        "peakScaleRate": 31.569234780753593,
+        "movements": [
+          {
+            "start": 1.3333333333333333,
+            "end": 1.6666666666666667,
+            "duration": 0.3333333333333335,
+            "distance": 109.46126706522818,
+            "peakSpeed": 654.0907336145674,
+            "startAbruptness": 0.5802689064173522,
+            "endAbruptness": 0.07980307368117379,
+            "speedVariation": 0.5862133406083351,
+            "overshoot": false
+          },
+          {
+            "start": 1.7,
+            "end": 2.9,
+            "duration": 1.2,
+            "distance": 16.846580749902408,
+            "peakSpeed": 59.120048899323,
+            "startAbruptness": 0.4570699191769819,
+            "endAbruptness": 0.0750923285648087,
+            "speedVariation": 1.2302229560850748,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": []
+      },
+      {
+        "layerId": "logo-mark",
+        "visibleFrom": 0,
+        "visibleTo": 4.466666666666667,
+        "totalDistance": 36.23363606607148,
+        "peakSpeed": 141.26371906440244,
+        "peakSpeedRelative": 0.06412604261446249,
+        "peakScaleRate": 15.14688131156618,
+        "movements": [
+          {
+            "start": 0.8333333333333334,
+            "end": 0.9666666666666667,
+            "duration": 0.1333333333333333,
+            "distance": 1.3795264344350613,
+            "peakSpeed": 15.973074724726269,
+            "startAbruptness": 0.3319378128508079,
+            "endAbruptness": 0.28042717983406157,
+            "speedVariation": 0.5281868248683305,
+            "overshoot": false
+          },
+          {
+            "start": 1,
+            "end": 1.5,
+            "duration": 0.5,
+            "distance": 29.196542855503857,
+            "peakSpeed": 141.26371906440244,
+            "startAbruptness": 0.1180633037243449,
+            "endAbruptness": 0.08049228519306925,
+            "speedVariation": 0.68411459307124,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "spring",
+          "easeInOutBack",
+          "easeOutBack"
+        ]
+      },
+      {
+        "layerId": "tagline",
+        "visibleFrom": 1.8333333333333333,
+        "visibleTo": 4.466666666666667,
+        "totalDistance": 13.648748205653142,
+        "peakSpeed": 10.266557740662172,
+        "peakSpeedRelative": 0.004660458633978038,
+        "peakScaleRate": 1.0602833067621624,
+        "movements": [
+          {
+            "start": 1.8333333333333333,
+            "end": 3.3,
+            "duration": 1.4666666666666666,
+            "distance": 12.516006296425582,
+            "peakSpeed": 10.266557740662172,
+            "startAbruptness": 0.9839295885987155,
+            "endAbruptness": 0.44731314831529356,
+            "speedVariation": 0.2070274194244049,
+            "overshoot": false
+          }
+        ],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutCubic",
+          "easeOutSine"
+        ]
+      },
+      {
+        "layerId": "logo-ring",
+        "visibleFrom": 0,
+        "visibleTo": 1.4666666666666666,
+        "totalDistance": 1.5749999999999318,
+        "peakSpeed": 2.427116247092158,
+        "peakSpeedRelative": 0.0011017787222515978,
+        "peakScaleRate": 1.915644237501089,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeInOutCubic",
+          "easeOutCubic"
+        ]
+      },
+      {
+        "layerId": "backdrop-2",
+        "visibleFrom": 0.03333333333333333,
+        "visibleTo": 4.466666666666667,
+        "totalDistance": 0,
+        "peakSpeed": 0,
+        "peakSpeedRelative": 0,
+        "peakScaleRate": 0.048409716312304715,
+        "movements": [],
+        "opacityFlips": 0,
+        "maxOpacityFlipsPerSecond": 0,
+        "offscreenRatio": 0,
+        "easingsUsed": [
+          "easeOutSine",
+          "easeOutCubic"
+        ]
+      }
+    ],
+    "simultaneousStarts": [],
+    "idleSpans": [
+      {
+        "start": 3.3,
+        "end": 4.5
+      }
+    ],
+    "timeToFirstMotion": 0.8333333333333334
+  },
+  "recommendations": [
+    {
+      "principle": "cinematic-composition",
+      "severity": "major",
+      "layerId": "backdrop-2",
+      "message": "Layer \"backdrop-2\" is cut off by the frame edge for 133 frames (overflow up to 73px)",
+      "suggestion": "Reposition or rescale so the element is framed intentionally (or confirm the crop is deliberate)."
+    },
+    {
+      "principle": "reduced-motion",
+      "severity": "minor",
+      "layerId": null,
+      "message": "Large movement or camera zoom without a reduced-motion alternative",
+      "suggestion": "duplicate_scene, replace slides/zooms with short cross-fades, and set reducedMotionCompositionId on the original composition."
+    },
+    {
+      "principle": "squash-stretch",
+      "severity": "suggestion",
+      "layerId": "logo-burst",
+      "message": "Fast movement (1.90 diagonals/s) with no squash/stretch",
+      "suggestion": "Stretch along the motion axis at peak speed (e.g. scale [0.9, 1.12]) and squash on landing."
+    }
+  ],
+  "contactSheet": "qa-sequence-r6.png",
+  "renderVerification": {
+    "ok": true,
+    "problems": [],
+    "probe": {
+      "file": "renders/logo-reveal.mp4",
+      "container": "mov,mp4,m4a,3gp,3g2,mj2",
+      "codec": "h264",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "frames": 135,
+      "duration": 4.5,
+      "pixelFormat": "yuv420p",
+      "hasAlpha": false,
+      "audioCodec": null,
+      "sizeBytes": 1384717
+    },
+    "decodedFrames": 135,
+    "expected": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "frames": 135
+    }
+  },
+  "generatedAt": "2026-12-07T19:38:55.060Z",
+  "score": 89,
+  "summary": {
+    "errors": 0,
+    "warnings": 1,
+    "recommendations": 3
+  }
+}

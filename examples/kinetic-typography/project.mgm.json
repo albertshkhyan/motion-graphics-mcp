@@ -1,0 +1,575 @@
+{
+  "specVersion": "1.0.0",
+  "id": "kinetic-typography",
+  "name": "Kinetic Typography",
+  "description": "",
+  "createdAt": "2026-12-07T19:38:31.307Z",
+  "updatedAt": "2026-12-07T19:38:31.329Z",
+  "revision": 5,
+  "settings": {
+    "defaultRenderer": "svg-raster"
+  },
+  "compositions": [
+    {
+      "id": "main",
+      "name": "Main",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "duration": 5,
+      "background": "#0b0b12",
+      "layers": [
+        {
+          "id": "line-1",
+          "name": "Line 1",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              540
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "transform.position": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": [
+                    960,
+                    540
+                  ],
+                  "easing": "hold"
+                },
+                {
+                  "id": "k550",
+                  "time": 0.55,
+                  "value": [
+                    960,
+                    540
+                  ],
+                  "easing": "easeOutQuart"
+                },
+                {
+                  "id": "k900",
+                  "time": 0.9,
+                  "value": [
+                    960,
+                    476.38800000000003
+                  ],
+                  "easing": "hold"
+                },
+                {
+                  "id": "k1100",
+                  "time": 1.1,
+                  "value": [
+                    960,
+                    476.38800000000003
+                  ],
+                  "easing": "easeOutQuart"
+                },
+                {
+                  "id": "k1450",
+                  "time": 1.4500000000000002,
+                  "value": [
+                    960,
+                    373.788
+                  ],
+                  "easing": "hold"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k0",
+                  "time": 0,
+                  "value": 1,
+                  "easing": "hold"
+                },
+                {
+                  "id": "k550",
+                  "time": 0.55,
+                  "value": 1,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k900",
+                  "time": 0.9,
+                  "value": 0.7,
+                  "easing": "hold"
+                },
+                {
+                  "id": "k1100",
+                  "time": 1.1,
+                  "value": 0.7,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1450",
+                  "time": 1.4500000000000002,
+                  "value": 0.4,
+                  "easing": "hold"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "IDEAS",
+            "fontFamily": "Poppins",
+            "fontWeight": 900,
+            "fontSize": 190,
+            "lineHeight": 1.15,
+            "letterSpacing": 3.8000000000000003,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#ffffff",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "word",
+              "direction": "in",
+              "start": 0,
+              "duration": 0.42,
+              "stagger": 0.12,
+              "order": "forward",
+              "seed": 1,
+              "easing": "easeOutExpo",
+              "from": {
+                "opacity": 0,
+                "scale": 2.6,
+                "rotation": -6
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-2",
+          "name": "Line 2",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0.55,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              642.6
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "transform.position": {
+              "keyframes": [
+                {
+                  "id": "k550",
+                  "time": 0.55,
+                  "value": [
+                    960,
+                    642.6
+                  ],
+                  "easing": "hold"
+                },
+                {
+                  "id": "k1100",
+                  "time": 1.1,
+                  "value": [
+                    960,
+                    642.6
+                  ],
+                  "easing": "easeOutQuart"
+                },
+                {
+                  "id": "k1450",
+                  "time": 1.4500000000000002,
+                  "value": [
+                    960,
+                    540
+                  ],
+                  "easing": "hold"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            },
+            "opacity": {
+              "keyframes": [
+                {
+                  "id": "k550",
+                  "time": 0.55,
+                  "value": 1,
+                  "easing": "hold"
+                },
+                {
+                  "id": "k1100",
+                  "time": 1.1,
+                  "value": 1,
+                  "easing": "easeOutCubic"
+                },
+                {
+                  "id": "k1450",
+                  "time": 1.4500000000000002,
+                  "value": 0.7,
+                  "easing": "hold"
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "IN",
+            "fontFamily": "Poppins",
+            "fontWeight": 900,
+            "fontSize": 117.8,
+            "lineHeight": 1.15,
+            "letterSpacing": 2.356,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#fbbf24",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "word",
+              "direction": "in",
+              "start": 0.55,
+              "duration": 0.42,
+              "stagger": 0.12,
+              "order": "forward",
+              "seed": 1,
+              "easing": "easeOutExpo",
+              "from": {
+                "opacity": 0,
+                "scale": 2.6,
+                "rotation": -6
+              }
+            }
+          ]
+        },
+        {
+          "id": "line-3",
+          "name": "Line 3",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 1.1,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              706.2120000000001
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "MOTION",
+            "fontFamily": "Poppins",
+            "fontWeight": 900,
+            "fontSize": 190,
+            "lineHeight": 1.15,
+            "letterSpacing": 3.8000000000000003,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#22d3ee",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "word",
+              "direction": "in",
+              "start": 1.1,
+              "duration": 0.42,
+              "stagger": 0.12,
+              "order": "forward",
+              "seed": 1,
+              "easing": "easeOutExpo",
+              "from": {
+                "opacity": 0,
+                "scale": 2.6,
+                "rotation": -6
+              }
+            }
+          ]
+        },
+        {
+          "id": "accent-bar",
+          "name": "Accent bar",
+          "visible": true,
+          "parentId": "line-3",
+          "inPoint": 1.3,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              -353.4,
+              114
+            ],
+            "anchor": [
+              -353.4,
+              0
+            ],
+            "scale": [
+              0,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {
+            "transform.scale": {
+              "keyframes": [
+                {
+                  "id": "k1300",
+                  "time": 1.3,
+                  "value": [
+                    0,
+                    1
+                  ],
+                  "easing": "easeOutExpo"
+                },
+                {
+                  "id": "k1850",
+                  "time": 1.85,
+                  "value": [
+                    1,
+                    1
+                  ]
+                }
+              ],
+              "loop": "none",
+              "modifiers": []
+            }
+          },
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "shape",
+          "shape": {
+            "kind": "rect",
+            "width": 706.8,
+            "height": 13.3,
+            "cornerRadius": 6.65
+          },
+          "fill": "#ffffff",
+          "stroke": null
+        },
+        {
+          "id": "local-first-deterministic-ed",
+          "name": "local-first · deterministic · ed",
+          "visible": true,
+          "parentId": null,
+          "inPoint": 0,
+          "outPoint": null,
+          "transform": {
+            "position": [
+              960,
+              960
+            ],
+            "anchor": [
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1
+            ],
+            "rotation": 0
+          },
+          "opacity": 1,
+          "blendMode": "normal",
+          "effects": [],
+          "mask": null,
+          "motionPath": null,
+          "tracks": {},
+          "motionBlur": true,
+          "tags": [],
+          "metadata": {},
+          "type": "text",
+          "text": {
+            "content": "local-first · deterministic · editable",
+            "fontFamily": "Poppins",
+            "fontWeight": 600,
+            "fontSize": 44,
+            "lineHeight": 1.15,
+            "letterSpacing": 2,
+            "align": "center",
+            "maxWidth": null
+          },
+          "fill": "#a5b4fc",
+          "stroke": null,
+          "animators": [
+            {
+              "unit": "char",
+              "direction": "in",
+              "start": 2.4,
+              "duration": 0.45,
+              "stagger": 0.025,
+              "order": "forward",
+              "seed": 1,
+              "easing": "easeOutCubic",
+              "from": {
+                "opacity": 0,
+                "offset": [
+                  0,
+                  24
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "markers": [
+        {
+          "id": "line-1",
+          "time": 0,
+          "label": "line-1",
+          "kind": "beat"
+        },
+        {
+          "id": "line-2",
+          "time": 0.55,
+          "label": "line-2",
+          "kind": "beat"
+        },
+        {
+          "id": "line-3",
+          "time": 1.1,
+          "label": "line-3",
+          "kind": "beat"
+        },
+        {
+          "id": "end-card",
+          "time": 4.5,
+          "label": "end card",
+          "kind": "cue"
+        }
+      ],
+      "camera": {
+        "position": null,
+        "zoom": 1,
+        "rotation": 0,
+        "tracks": {
+          "camera.rotation": {
+            "keyframes": [
+              {
+                "id": "k0",
+                "time": 0,
+                "value": -1.5,
+                "easing": "easeInOutSine"
+              },
+              {
+                "id": "k2450",
+                "time": 2.45,
+                "value": 1.5
+              }
+            ],
+            "loop": "none",
+            "modifiers": []
+          },
+          "camera.zoom": {
+            "keyframes": [
+              {
+                "id": "k0",
+                "time": 0,
+                "value": 1,
+                "easing": "easeInOutSine"
+              },
+              {
+                "id": "k5000",
+                "time": 5,
+                "value": 1.06
+              }
+            ],
+            "loop": "none",
+            "modifiers": []
+          }
+        }
+      },
+      "motionBlur": {
+        "enabled": false,
+        "shutterAngle": 180,
+        "samples": 8
+      },
+      "audio": [],
+      "reducedMotionCompositionId": null
+    }
+  ],
+  "scenes": [
+    {
+      "id": "main-scene",
+      "name": "Main",
+      "compositionId": "main",
+      "duration": null,
+      "transitionIn": {
+        "type": "cut",
+        "duration": 0,
+        "direction": "left",
+        "easing": "easeInOutCubic"
+      }
+    }
+  ],
+  "assets": []
+}
