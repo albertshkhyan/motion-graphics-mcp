@@ -11,7 +11,7 @@ npm test
 node apps/cli/dist/index.js doctor
 ```
 
-You need Node ≥ 20 and FFmpeg/FFprobe on `PATH`. The test suite encodes small videos and decodes audio.
+You need Node ≥ 22 and FFmpeg/FFprobe on `PATH`. The test suite encodes small videos and decodes audio.
 
 ## Layout
 

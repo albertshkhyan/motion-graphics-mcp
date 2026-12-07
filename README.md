@@ -20,7 +20,7 @@ Each example was built entirely through MCP tool calls ([scripts/build-examples.
 
 ## Requirements
 
-- **Node.js ≥ 20.**
+- **Node.js ≥ 22.** (CI tests 22 and 24.)
 - **FFmpeg and FFprobe** on `PATH`, needed for video output and render verification. PNG/SVG frames work without them.
   - macOS: `brew install ffmpeg`
   - Debian/Ubuntu: `sudo apt install ffmpeg`

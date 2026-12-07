@@ -5,7 +5,7 @@
   "description": "Local-first MCP server that lets AI coding agents create, edit, preview, validate and render motion graphics.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.11"
+    "node": ">=22"
   },
   "workspaces": [
     "packages/scene-schema",
