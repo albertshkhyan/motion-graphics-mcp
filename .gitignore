@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.mgm/cache/
+tests/.tmp/
+examples/*/renders/previews/
+examples/*/reports/*.png
+examples/*/.mgm/
+.DS_Store
