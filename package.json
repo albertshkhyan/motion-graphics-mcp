@@ -20,6 +20,7 @@
     "packages/motion-design",
     "packages/presets",
     "packages/exporters",
+    "packages/lottie",
     "apps/mcp-server",
     "apps/cli"
   ],

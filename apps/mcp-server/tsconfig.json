@@ -47,6 +47,9 @@
     },
     {
       "path": "../../packages/exporters"
+    },
+    {
+      "path": "../../packages/lottie"
     }
   ]
 }

@@ -4,7 +4,7 @@ import { MgmError } from '@motion-graphics-mcp/core';
  * Tool groups. Clients load every tool schema into the model's context, so a server started with
  * fewer groups costs fewer tokens. "project" is always enabled: every workflow starts there.
  */
-export const TOOLSETS = ['project', 'layer', 'animation', 'assets', 'render', 'qa', 'utilities'] as const;
+export const TOOLSETS = ['project', 'layer', 'animation', 'assets', 'render', 'qa', 'lottie', 'utilities'] as const;
 export type Toolset = (typeof TOOLSETS)[number];
 export const ALWAYS_ENABLED: readonly Toolset[] = ['project'];
 
