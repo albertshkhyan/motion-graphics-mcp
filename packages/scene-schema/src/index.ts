@@ -8,6 +8,7 @@ export * from './layers.js';
 export * from './project.js';
 export * from './properties.js';
 export * from './migrations.js';
+export * from './slots.js';
 
 export interface SchemaIssue {
   path: string;

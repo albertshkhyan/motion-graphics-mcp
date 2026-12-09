@@ -13,6 +13,8 @@ import {
   SceneSchema,
   SCENE_SPEC_VERSION,
   ShapeLayerSchema,
+  SlotSchema,
+  type Slot,
   TextLayerSchema,
   TransitionSchema,
   VideoLayerSchema,
@@ -692,4 +694,22 @@ export function addMarker(project: Project, compositionId: string | undefined, m
   comp.markers.push(parsed.data);
   comp.markers.sort((a, b) => a.time - b.time);
   return parsed.data;
+}
+
+/** Create a slot, or replace the one with the same id. Checking the targets (checkSlots) is up to the caller. */
+export function setSlot(project: Project, compositionId: string | undefined, slot: { id: string; label?: string; targets: Array<{ layerId: string; property: string }> }): { slot: Slot; replaced: boolean } {
+  const comp = getComposition(project, compositionId);
+  const parsed = SlotSchema.safeParse(slot);
+  if (!parsed.success) throw new MgmError('INVALID_INPUT', `Invalid slot: ${zodMessage(parsed.error)}`);
+  const at = comp.slots.findIndex((s) => s.id === parsed.data.id);
+  if (at >= 0) comp.slots[at] = parsed.data;
+  else comp.slots.push(parsed.data);
+  return { slot: parsed.data, replaced: at >= 0 };
+}
+
+export function removeSlot(project: Project, compositionId: string | undefined, slotId: string): Slot {
+  const comp = getComposition(project, compositionId);
+  const at = comp.slots.findIndex((s) => s.id === slotId);
+  if (at < 0) throw notFound('Slot', slotId, comp.slots.map((s) => s.id));
+  return comp.slots.splice(at, 1)[0]!;
 }

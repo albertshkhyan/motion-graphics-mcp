@@ -102,6 +102,18 @@ describe('project store and SceneSpec versions', () => {
     }
   });
 
+  it('upgrades a 1.1.0 project: compositions start with no slots', () => {
+    const example = path.join(import.meta.dirname, '../../examples/bottom-nav-notch');
+    const raw = JSON.parse(fs.readFileSync(path.join(example, 'project.mgm.json'), 'utf8'));
+    const v110 = path.join(tmp, 'v110');
+    fs.mkdirSync(v110, { recursive: true });
+    fs.writeFileSync(path.join(v110, 'project.mgm.json'), JSON.stringify({ ...raw, specVersion: '1.1.0' }));
+    const loaded = loadProjectDetailed(v110);
+    expect(loaded.migratedFrom).toBe('1.1.0');
+    expect(loaded.migrations).toEqual(['1.1.0 → 1.2.0: compositions gain slots (default none): values apps can change at runtime in exported Lottie files']);
+    expect(loaded.project.compositions.every((c) => Array.isArray(c.slots) && c.slots.length === 0)).toBe(true);
+  });
+
   it('runs history snapshots through the same upgrade path', () => {
     const snapshot = path.join(dir, '.mgm', 'history', 'r000001.json');
     const data = JSON.parse(fs.readFileSync(snapshot, 'utf8'));

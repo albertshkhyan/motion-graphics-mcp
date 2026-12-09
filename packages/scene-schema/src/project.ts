@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { EasingSchema, MarkerSchema, TrackSchema } from './animation.js';
 import { LayerSchema } from './layers.js';
 import { IdSchema, PaintSchema, TimeSchema, Vec2Schema } from './primitives.js';
+import { SlotSchema } from './slots.js';
 
-export const SCENE_SPEC_VERSION = '1.1.0' as const;
+export const SCENE_SPEC_VERSION = '1.2.0' as const;
 
 export const CameraSchema = z.object({
   /** Point in composition space that appears at the centre of the frame. null = composition centre. */
@@ -57,6 +58,8 @@ export const CompositionSchema = z.object({
   audio: z.array(AudioClipSchema).default(() => ([])),
   /** Honour reduced-motion: renderers/exports may use this alternate composition when requested. */
   reducedMotionCompositionId: IdSchema.nullable().default(null),
+  /** Values apps can change at runtime in the exported Lottie file (see SlotSchema). */
+  slots: z.array(SlotSchema).default(() => ([])),
 });
 export type Composition = z.infer<typeof CompositionSchema>;
 

@@ -1,7 +1,8 @@
-import type { Layer, Project } from '@motion-graphics-mcp/scene-schema';
+import { findLayer, type Layer, type Paint, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
 import { SvgRasterRenderer } from '@motion-graphics-mcp/renderers';
+import { parseColor } from '@motion-graphics-mcp/timeline';
 import { compareRgba, decodePng } from '@motion-graphics-mcp/visual-qa';
-import type { LottieExportReport } from './export.js';
+import type { ExportedSlot, LottieExportReport } from './export.js';
 import { MgmError } from '@motion-graphics-mcp/core';
 import { gridPng } from './sheet.js';
 import { SkottiePlayer } from './skottie.js';
@@ -84,12 +85,13 @@ export interface SkottieComparison {
  * Render frames of a composition with the engine and the same frames of a Lottie file with Skottie,
  * and compare them. Frames count from the start of both (Lottie frames from its in point).
  */
-export async function compareWithSkottie(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number[] }): Promise<SkottieComparison> {
+export async function compareWithSkottie(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number[]; prepare?: (player: SkottiePlayer) => void }): Promise<SkottieComparison> {
   const player = await SkottiePlayer.open(input.animation as object);
   const renderer = new SvgRasterRenderer();
   const results: FrameComparison[] = [];
   let worst: { cmp: FrameComparison; ref: Buffer; lot: Buffer; diff: Buffer; width: number; height: number } | null = null;
   try {
+    input.prepare?.(player);
     for (const frame of input.frames) {
       const ref = await renderer.rasterAt({ project: input.project, projectDir: input.projectDir, target: input.compositionId, time: frame / input.fps, fps: input.fps, motionBlur: false });
       const lot = player.renderFrame(frame, ref.width, ref.height);
@@ -134,4 +136,114 @@ export async function verifyLottie(input: { project: Project; projectDir: string
     reference: 'svg-raster render of the same composition, without the omitted features',
     ...cmp,
   };
+}
+
+export interface SlotProbe {
+  slot: string;
+  /** The value set in Skottie (Lottie units) and, converted, on every target in a copy of the project. */
+  probe: number | number[];
+  frame: number;
+  /** False when Skottie found no slot of that id and type in the file. */
+  found: boolean;
+  passed: boolean;
+  /** False when the probe value does not change the engine's frame (target invisible at that frame, or a symmetric shape): the probe then proves nothing. */
+  changed: boolean;
+  comparison: FrameComparison;
+  /** PNG: reference | Lottie | difference. */
+  image: Buffer;
+}
+
+const PROBE_COLORS: number[][] = [[1, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1]];
+
+/** A value clearly different from the default, so that a slot wired to the wrong property shows. */
+export function slotProbeValue(kind: ExportedSlot['kind'], value: number | number[]): number | number[] {
+  const v = Array.isArray(value) ? value : [value];
+  switch (kind) {
+    case 'color': {
+      const far = [...PROBE_COLORS].sort((a, b) => b.reduce((s, x, i) => s + Math.abs(x - v[i]!), 0) - a.reduce((s, x, i) => s + Math.abs(x - v[i]!), 0))[0]!;
+      return [...far, 1];
+    }
+    case 'opacity':
+      return v[0]! >= 50 ? v[0]! - 40 : v[0]! + 40;
+    case 'strokeWidth':
+      return v[0]! + 6;
+    case 'rotation':
+      return v[0]! + 45;
+    case 'position':
+      return [v[0]! + 24, v[1]! + 16];
+    case 'scale':
+      return v.map((x) => (x === 0 ? 50 : x * 0.7));
+  }
+}
+
+/** Set a slot's probe value (Lottie units) on one target layer, in engine units. */
+function applyProbe(layer: Layer, property: SlotProperty, kind: ExportedSlot['kind'], probe: number | number[]): void {
+  const v = Array.isArray(probe) ? probe : [probe];
+  switch (kind) {
+    case 'color': {
+      if (layer.type !== 'shape' && layer.type !== 'text') return;
+      // The slot carries RGB; the paint's alpha stays (it is the fill's or stroke's opacity in Lottie).
+      const rgba = (current: Paint | null | undefined) => `rgba(${Math.round(v[0]! * 255)}, ${Math.round(v[1]! * 255)}, ${Math.round(v[2]! * 255)}, ${typeof current === 'string' ? parseColor(current)[3] : 1})`;
+      if (property === 'fill') layer.fill = rgba(layer.fill);
+      else if (layer.stroke) layer.stroke.paint = rgba(layer.stroke.paint);
+      return;
+    }
+    case 'opacity':
+      layer.opacity = v[0]! / 100;
+      return;
+    case 'strokeWidth':
+      if ((layer.type === 'shape' || layer.type === 'text') && layer.stroke) layer.stroke.width = v[0]!;
+      return;
+    case 'rotation':
+      layer.transform.rotation = v[0]!;
+      return;
+    case 'position':
+      layer.transform.position = [v[0]!, v[1]!];
+      return;
+    case 'scale':
+      layer.transform.scale = [v[0]! / 100, v[1]! / 100];
+  }
+}
+
+/**
+ * Check that every slot reaches the right properties: set a probe value in Skottie (as an app would) and
+ * on the slot's targets in a copy of the project, and compare one frame where the first target is visible.
+ */
+export async function verifySlots(input: { project: Project; projectDir: string; animation: LottieAnimation; report: LottieExportReport }): Promise<SlotProbe[]> {
+  const { animation, report } = input;
+  const base = referenceProject(input.project, report);
+  const comp = base.compositions.find((c) => c.id === report.composition)!;
+  const renderer = new SvgRasterRenderer();
+  const out: SlotProbe[] = [];
+  for (const slot of report.slots) {
+    const probe = slotProbeValue(slot.kind, slot.default);
+    const copy = structuredClone(base);
+    const copyComp = copy.compositions.find((c) => c.id === report.composition)!;
+    for (const t of slot.targets) {
+      const layer = findLayer(copyComp, t.layerId)?.layer;
+      if (layer) applyProbe(layer, t.property, slot.kind, probe);
+    }
+    const first = findLayer(comp, slot.targets[0]!.layerId)?.layer;
+    const from = first?.inPoint ?? 0;
+    const to = first?.outPoint ?? report.durationSeconds;
+    const frame = Math.min(report.frames - 1, Math.max(0, Math.floor(((from + to) / 2) * report.fps)));
+    let found = false;
+    const cmp = await compareWithSkottie({
+      project: copy,
+      projectDir: input.projectDir,
+      compositionId: report.composition,
+      animation,
+      fps: report.fps,
+      frames: [frame],
+      prepare: (player) => {
+        found = player.setSlot(slot.type, slot.id, probe);
+      },
+    });
+    const request = { projectDir: input.projectDir, target: report.composition, time: frame / report.fps, fps: report.fps, motionBlur: false };
+    const before = await renderer.rasterAt({ project: base, ...request });
+    const after = await renderer.rasterAt({ project: copy, ...request });
+    const moved = compareRgba(before.rgba, after.rgba, before.width, before.height);
+    out.push({ slot: slot.id, probe, frame, found, passed: found && cmp.passed, changed: moved.differentRatio > 0 || moved.meanAbsoluteError > 0, comparison: cmp.worst, image: cmp.worstImage });
+  }
+  return out;
 }

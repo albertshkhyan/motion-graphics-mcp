@@ -30,6 +30,8 @@ export interface LottieKeyframe<V = number[]> {
 export interface StaticProperty<V> {
   a: 0;
   k: V;
+  /** Slot id: players that support slots take the value from the animation's `slots` table. */
+  sid?: string;
 }
 
 export interface AnimatedProperty<V = number[]> {
@@ -159,4 +161,10 @@ export interface LottieAnimation {
   assets: PrecompAsset[];
   layers: LottieLayer[];
   markers?: LottieMarker[];
+  /** Values apps can change at runtime, by slot id; properties refer to them with `sid`. */
+  slots?: Record<string, LottieSlot>;
+}
+
+export interface LottieSlot {
+  p: StaticProperty<number | number[]>;
 }

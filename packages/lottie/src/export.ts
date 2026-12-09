@@ -11,8 +11,9 @@ import {
   type Subpath,
 } from '@motion-graphics-mcp/animation-engine';
 import { MgmError } from '@motion-graphics-mcp/core';
-import type { AnimValue, Composition, GroupLayer, Layer, Paint, Project, ShapeLayer, Stroke, TextLayer, Track, ValueKind } from '@motion-graphics-mcp/scene-schema';
+import { SLOT_PROPERTIES, SLOT_VALUE_TYPES, type AnimValue, type Composition, type GroupLayer, type Layer, type Paint, type Project, type ShapeLayer, type Slot, type SlotKind, type SlotProperty, type SlotTarget, type Stroke, type TextLayer, type Track, type ValueKind } from '@motion-graphics-mcp/scene-schema';
 import { applyModifiers, asNumber, asVec2, defaultInterpolator, evaluateTrack, frameCount, parseColor, resolveEasing, sortedKeyframes } from '@motion-graphics-mcp/timeline';
+import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { easingPieces } from './bezier-fit.js';
 import { lerpSubpaths, LINEAR_EASE, maxPointDelta, pathProperties, sameGeometry, structureKey, toLottieBezier, translateSubpaths, type PathKey } from './paths.js';
 import { asScalar, asVector, sampledProperty, splitColor, staticScalar, staticVector, vectorProperty, type BakedProperty, type PropertyContext, type Vec } from './props.js';
@@ -75,6 +76,21 @@ export interface LottieExportReport {
   sampled: BakedProperty[];
   omitted: Omission[];
   approximated: ExportNote[];
+  /** Slots written to the file, with their default values in Lottie units. */
+  slots: ExportedSlot[];
+}
+
+export interface ExportedSlot {
+  id: string;
+  label: string;
+  kind: SlotKind;
+  /** Lottie value type: which Skottie setter changes it (setColorSlot, setScalarSlot, setVec2Slot). */
+  type: 'color' | 'scalar' | 'vec2';
+  /** Default in Lottie units: colour [r, g, b, 1] in 0..1, opacity 0..100, scale in percent, degrees, pixels. */
+  default: number | number[];
+  /** Properties in the file that carry the slot id. */
+  properties: number;
+  targets: SlotTarget[];
 }
 
 export interface LottieExportResult {
@@ -201,6 +217,10 @@ class LottieExporter {
   readonly approximated: ExportNote[] = [];
   readonly counts = { total: 0, exported: 0, omitted: 0, hidden: 0 };
   private assetIds = new Set<string>();
+  /** Slot of each target, keyed by layer id and property. */
+  private slotOf = new Map<string, Slot>();
+  /** Value written for each slot that some exported property uses. */
+  private slotUses = new Map<string, { value: number | number[] }>();
 
   constructor(
     readonly project: Project,
@@ -211,6 +231,22 @@ class LottieExporter {
     this.fps = comp.fps;
     this.op = frameCount(duration, comp.fps);
     this.ctx = { fps: this.fps, lastFrame: this.op, baked: [], keyframes: { count: 0 } };
+    const errors = checkSlots(comp).filter((i) => i.severity === 'error');
+    if (errors.length) {
+      throw new MgmError('INVALID_INPUT', `The slots of ${comp.id} cannot be exported: ${errors.map((e) => e.message).join('; ')}`, { hint: errors[0]!.fix ?? 'Fix the slots with set_slot or remove_slot.', details: errors });
+    }
+    for (const slot of comp.slots) for (const t of slot.targets) this.slotOf.set(`${t.layerId}\u0000${t.property}`, slot);
+  }
+
+  /** Give a property its slot id when the layer's property is a slot target. Slot targets are static (checked above). */
+  private slotted<P extends { a: 0 | 1; k: unknown; sid?: string }>(layer: Layer, property: SlotProperty, prop: P): P {
+    const slot = this.slotOf.get(`${layer.id}\u0000${property}`);
+    if (!slot || prop.a !== 0) return prop;
+    prop.sid = slot.id;
+    const use = this.slotUses.get(slot.id);
+    if (!use) this.slotUses.set(slot.id, { value: structuredClone(prop.k) as number | number[] });
+    else if (JSON.stringify(use.value) !== JSON.stringify(prop.k)) this.approx(layer, 'slot-default', `"${property}" of this layer is ${JSON.stringify(prop.k)} in the file, but slot "${slot.id}" defaults to ${JSON.stringify(use.value)}; players with slots draw the default.`);
+    return prop;
   }
 
   private omit(layer: Layer | null, scope: Omission['scope'], feature: string, detail: string): void {
@@ -259,7 +295,13 @@ class LottieExporter {
       position = this.layerVector(layer, 'transform.position', (v) => [...vec(v)], TOLERANCES.position);
       rotation = asScalar(this.layerVector(layer, 'transform.rotation', (v) => [asNumber(v)], TOLERANCES.rotation));
     }
-    return { a: asVector(anchor), p: asVector(position), s: asVector(scale), r: rotation, o: asScalar(opacity) };
+    return {
+      a: asVector(anchor),
+      p: this.slotted(layer, 'transform.position', asVector(position)),
+      s: this.slotted(layer, 'transform.scale', asVector(scale)),
+      r: this.slotted(layer, 'transform.rotation', rotation),
+      o: this.slotted(layer, 'opacity', asScalar(opacity)),
+    };
   }
 
   /** A fill or stroke paint: animated solid colour, static colour, or static gradient. */
@@ -271,7 +313,10 @@ class LottieExporter {
       return { kind: 'color', ...splitColor(prop) };
     }
     if (base === null) return null;
-    if (typeof base === 'string') return { kind: 'color', ...splitColor({ a: 0, k: colorVec(base).map(r4) }) };
+    if (typeof base === 'string') {
+      const { c, o } = splitColor({ a: 0, k: colorVec(base).map(r4) });
+      return { kind: 'color', c: this.slotted(layer, property === 'fill' ? 'fill' : 'stroke.paint', c), o };
+    }
     return { kind: 'gradient', fields: gradientFields(base) };
   }
 
@@ -287,7 +332,7 @@ class LottieExporter {
     if (!stroke) return null;
     const widthTrack = layer.tracks['stroke.width'];
     if (!animated(widthTrack) && stroke.width <= 0) return null;
-    const w = asScalar(this.layerVector(layer, 'stroke.width', (v) => [asNumber(v)], TOLERANCES.width));
+    const w = this.slotted(layer, 'stroke.width', asScalar(this.layerVector(layer, 'stroke.width', (v) => [asNumber(v)], TOLERANCES.width)));
     if (animated(widthTrack)) this.approx(layer, 'stroke-width-zero', 'Where an animated stroke width reaches 0 some players draw a hairline; the engine draws nothing.');
     const p = this.paint(layer, 'stroke.paint', stroke.paint)!;
     const common = { w, lc: LINE_CAP[stroke.lineCap], lj: LINE_JOIN[stroke.lineJoin], ml: 4 } as const;
@@ -682,6 +727,24 @@ class LottieExporter {
       layers,
     };
     if (comp.markers.length) animation.markers = comp.markers.map((m) => ({ tm: r4(m.time * this.fps), cm: m.label || m.id, dr: 0 }));
+    const slots: ExportedSlot[] = [];
+    // Count slot ids as the file will hold them: one shared paint item is written once per glyph or group.
+    const sidCount = new Map<string, number>();
+    const count = (o: unknown): void => {
+      if (Array.isArray(o)) o.forEach(count);
+      else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) k === 'sid' && typeof v === 'string' ? sidCount.set(v, (sidCount.get(v) ?? 0) + 1) : count(v);
+    };
+    if (this.slotUses.size) count([layers, this.assets]);
+    for (const slot of comp.slots) {
+      const use = this.slotUses.get(slot.id);
+      if (!use) {
+        this.omit(null, 'composition', 'slot', `Slot "${slot.id}" drives no exported property (its targets are hidden or not exported), so it is left out of the file.`);
+        continue;
+      }
+      const kind = SLOT_PROPERTIES[slot.targets[0]!.property];
+      (animation.slots ??= {})[slot.id] = { p: { a: 0, k: use.value } };
+      slots.push({ id: slot.id, label: slot.label, kind, type: SLOT_VALUE_TYPES[kind], default: use.value, properties: sidCount.get(slot.id) ?? 0, targets: slot.targets });
+    }
     return {
       animation,
       report: {
@@ -697,6 +760,7 @@ class LottieExporter {
         sampled: this.ctx.baked,
         omitted: this.omitted,
         approximated: this.approximated,
+        slots,
       },
     };
   }

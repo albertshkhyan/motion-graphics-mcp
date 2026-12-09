@@ -25,6 +25,12 @@ export const MIGRATIONS: readonly Migration[] = [
     description: 'shape layers gain fillRule (default "nonzero") and path shapes gain morph (default "auto"); the defaults keep 1.0.0 behaviour',
     migrate: (doc) => doc,
   },
+  {
+    from: '1.1.0',
+    to: '1.2.0',
+    description: 'compositions gain slots (default none): values apps can change at runtime in exported Lottie files',
+    migrate: (doc) => doc,
+  },
 ];
 
 export type MigrationResult =

@@ -93,6 +93,20 @@ export class SkottiePlayer {
     }
   }
 
+  /** Slot ids the file declares, by Lottie value type. */
+  slotIds(): { color: string[]; scalar: string[]; vec2: string[]; image: string[]; text: string[] } {
+    const info = this.anim.getSlotInfo();
+    return { color: info.colorSlotIDs, scalar: info.scalarSlotIDs, vec2: info.vec2SlotIDs, image: info.imageSlotIDs, text: info.textSlotIDs };
+  }
+
+  /** Change a slot's value, as an app would. Colours are [r, g, b] or [r, g, b, a] in 0..1. False when the file has no such slot. */
+  setSlot(type: 'color' | 'scalar' | 'vec2', id: string, value: number | number[]): boolean {
+    if (type === 'scalar') return this.anim.setScalarSlot(id, value as number);
+    const v = value as number[];
+    if (type === 'vec2') return this.anim.setVec2Slot(id, [v[0]!, v[1]!]);
+    return this.anim.setColorSlot(id, this.ck.Color4f(v[0]!, v[1]!, v[2]!, v[3] ?? 1));
+  }
+
   dispose(): void {
     this.anim.delete();
   }

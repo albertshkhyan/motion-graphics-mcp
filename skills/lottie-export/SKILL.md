@@ -1,6 +1,6 @@
 ---
 name: lottie-export
-description: Use when a motion-graphics-mcp animation must ship as Lottie (lottie-web, lottie-ios, lottie-android, lottie-react-native, Skottie), or when checking, previewing or editing any Lottie JSON file. Covers designing for Lottie, export_lottie and how to read its report and frame-by-frame verification, validate_lottie, preview_lottie, import_lottie (Lottie into editable layers), keeping files small, and what to tell the user.
+description: Use when a motion-graphics-mcp animation must ship as Lottie (lottie-web, lottie-ios, lottie-android, lottie-react-native, Skottie), or when checking, previewing or editing any Lottie JSON file. Covers designing for Lottie, export_lottie and how to read its report and frame-by-frame verification, validate_lottie, preview_lottie, import_lottie (Lottie into editable layers), values apps change at runtime (slots: set_slot, for brand colours and theming), keeping files small, and what to tell the user.
 ---
 
 # Lottie export with motion-graphics-mcp
@@ -15,6 +15,7 @@ Lottie is the right delivery format for UI and web motion: vector, small, script
 | `validate_lottie` | Check any Lottie `.json` in the workspace: schema errors and warnings with JSON paths, the player extensions it relies on, and whether Skottie loads it |
 | `preview_lottie` | See any Lottie `.json` in the workspace: a contact sheet rendered by Skottie (checkerboard = transparent) |
 | `import_lottie` | Turn any Lottie `.json` into editable layers (new project, or added to one), checked frame by frame against Skottie playing the file |
+| `set_slot` / `remove_slot` | Make a value editable at runtime in the exported file (a Lottie slot): a brand colour, an opacity, a position |
 | `get_export_compatibility` | Before building: which features of the project map to Lottie |
 
 These tools need the `lottie` toolset. If the server was started with `--toolsets` and the tools are missing, tell the user to add `lottie`.
@@ -89,6 +90,23 @@ Options:
 - `verifyFrames` defaults to 8. Raise it, up to 60, for long or fast animations.
 - `pretty` indents the JSON, for reading only.
 
+## Values the app can change (slots)
+
+When the app needs to change something at runtime (a brand colour, a theme accent, an opacity, a position), declare it as a slot before exporting, instead of shipping one file per variant:
+
+```
+set_slot { project, id: "brand", label: "Brand colour", targets: [{ layerId: "logo", property: "fill" }, { layerId: "title", property: "fill" }] }
+```
+
+- **Properties:** `fill` and `stroke.paint` (solid colours), `opacity`, `stroke.width`, `transform.rotation`, `transform.position`, `transform.scale`.
+- **One slot is one value.** Its targets must be the same kind of property, hold the same value now (that becomes the default), and not be animated. `set_slot` refuses anything else and says why.
+- **The id is what app developers type**, so choose it like an API name: `brand`, `accentColor`, `badgeOpacity`.
+- **Values are in Lottie units:** colours `[r, g, b, 1]` in 0–1 (a paint's alpha stays its own opacity), opacity 0–100, scale in percent, rotation in degrees, positions in pixels. The report's `slots` lists each slot's `type` (`color`, `scalar` or `vec2`) and `default`: tell the developer both.
+
+The file keeps every target's value inline as well, so a player without slot support draws the defaults. With `verify` on, `export_lottie` also sets each slot to a different value in Skottie and on its targets in a copy of the project, and compares one frame (`verification.slots`). `changed: false` means that frame didn't show the target, so the check proved nothing.
+
+Slots are checked in Skottie only. Before promising them in lottie-web, lottie-ios, lottie-android or a dotLottie player, test the file there.
+
 ## Read the result
 
 1. **`validation`** is the schema check against Lottie 1.0. `valid: false` means some players may reject the file: report the errors. `playerExtensions` lists bodymovin fields outside spec 1.0 (`td`, `bm`, `hasMask`, mask `inv`/`x`/`nm`). Every major player reads them, so they are not errors.
@@ -153,7 +171,8 @@ Report:
 - frames and fps;
 - whether the schema check passed;
 - the verification result, with the worst frame's numbers;
-- every omission, by layer name.
+- every omission, by layer name;
+- each slot's id, type and default, and its probe result.
 
 Don't:
 
