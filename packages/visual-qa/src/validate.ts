@@ -1,6 +1,6 @@
 import { compositionDependsOn, propertyKind } from '@motion-graphics-mcp/core';
-import { allLayers, findLayer, getPropertyDescriptor, parseProject, walkLayers, type Project } from '@motion-graphics-mcp/scene-schema';
-import { checkTrackValues } from '@motion-graphics-mcp/timeline';
+import { allLayers, findLayer, getPropertyDescriptor, parseProject, SLOT_PROPERTIES, walkLayers, type Composition, type Layer, type Paint, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
+import { checkTrackValues, parseColor } from '@motion-graphics-mcp/timeline';
 import { sceneTimeline } from '@motion-graphics-mcp/animation-engine';
 
 export interface TimelineIssue {
@@ -81,6 +81,7 @@ export function validateTimeline(project: Project): TimelineIssue[] {
     for (const m of comp.markers) if (m.time > comp.duration) add({ severity: 'warning', code: 'marker-after-end', location: `${comp.id}/markers/${m.id}`, message: `Marker at ${m.time}s is after the composition end` });
     if (comp.reducedMotionCompositionId && !project.compositions.some((c) => c.id === comp.reducedMotionCompositionId)) add({ severity: 'error', code: 'missing-composition', location: comp.id, message: `Reduced-motion composition "${comp.reducedMotionCompositionId}" does not exist` });
     if (allLayers(comp).length === 0) add({ severity: 'info', code: 'empty-composition', location: comp.id, message: 'Composition has no layers' });
+    issues.push(...checkSlots(comp));
     // matte layers must not themselves be masked by their masked layer (cycle)
     for (const layer of allLayers(comp)) {
       if (layer.mask) {
@@ -100,5 +101,82 @@ export function validateTimeline(project: Project): TimelineIssue[] {
     }
   });
   if (project.scenes.length === 0) add({ severity: 'info', code: 'no-scenes', location: 'scenes', message: 'Project has no scenes; render a composition directly or create_scene' });
+  return issues;
+}
+
+/** The static value a slot target holds now, in comparable form, or a reason it cannot be a slot. */
+function slotTargetValue(layer: Layer, property: SlotProperty): { value: number[] } | { problem: string } {
+  const paintValue = (paint: Paint | null | undefined, what: string) => {
+    if (paint === null || paint === undefined) return { problem: `has no ${what}` };
+    if (typeof paint !== 'string') return { problem: `has a gradient ${what}; only solid colours can be slots` };
+    const [r, g, b] = parseColor(paint);
+    return { value: [r, g, b] };
+  };
+  const paintable = layer.type === 'shape' || layer.type === 'text';
+  switch (property) {
+    case 'fill':
+      return paintable ? paintValue(layer.fill, 'fill') : { problem: `is a ${layer.type} layer, which has no fill` };
+    case 'stroke.paint':
+      return paintable ? paintValue(layer.stroke?.paint, 'stroke') : { problem: `is a ${layer.type} layer, which has no stroke` };
+    case 'stroke.width':
+      if (!paintable || !layer.stroke) return { problem: 'has no stroke' };
+      return { value: [layer.stroke.width] };
+    case 'opacity':
+      return { value: [layer.opacity] };
+    case 'transform.rotation':
+      return { value: [layer.transform.rotation] };
+    case 'transform.position':
+      if (layer.motionPath) return { problem: 'follows a motion path, so its position is animated' };
+      return { value: [...layer.transform.position] };
+    case 'transform.scale':
+      return { value: [...layer.transform.scale] };
+  }
+}
+
+/**
+ * Problems with a composition's slots. Errors make a slot unexportable: the target is missing, animated
+ * or of the wrong kind, or the targets of one slot disagree on its value (a slot has one default).
+ */
+export function checkSlots(comp: Composition): TimelineIssue[] {
+  const issues: TimelineIssue[] = [];
+  const seenIds = new Set<string>();
+  const claimed = new Map<string, string>();
+  for (const slot of comp.slots) {
+    const loc = `${comp.id}/slots/${slot.id}`;
+    const err = (code: string, message: string, fix = `set_slot "${slot.id}" with other targets, or remove_slot.`) => issues.push({ severity: 'error', code, location: loc, message, fix });
+    if (seenIds.has(slot.id)) err('slot-duplicate-id', `Slot id "${slot.id}" is used more than once`);
+    seenIds.add(slot.id);
+    const kinds = new Set(slot.targets.map((t) => SLOT_PROPERTIES[t.property]));
+    if (kinds.size > 1) err('slot-mixed-kinds', `Slot "${slot.id}" mixes ${[...kinds].join(' and ')} targets; one slot holds one kind of value`);
+    let first: { value: number[]; where: string } | null = null;
+    for (const t of slot.targets) {
+      const where = `${t.layerId} ${t.property}`;
+      const key = `${t.layerId}\u0000${t.property}`;
+      const owner = claimed.get(key);
+      if (owner !== undefined && owner !== slot.id) err('slot-shared-target', `${where} is already a target of slot "${owner}"; a property belongs to one slot`);
+      claimed.set(key, slot.id);
+      const layer = findLayer(comp, t.layerId)?.layer;
+      if (!layer) {
+        err('slot-missing-layer', `Slot "${slot.id}" targets layer "${t.layerId}", which is not in ${comp.id}`);
+        continue;
+      }
+      const track = layer.tracks[t.property];
+      if (track && (track.keyframes.length > 0 || track.modifiers.length > 0)) {
+        err('slot-animated', `${where} is animated; a slot holds one value`, `Remove the keyframes of ${where}, or remove it from slot "${slot.id}".`);
+        continue;
+      }
+      const v = slotTargetValue(layer, t.property);
+      if ('problem' in v) {
+        err('slot-bad-target', `Layer "${t.layerId}" ${v.problem}`);
+        continue;
+      }
+      if (!first) first = { value: v.value, where };
+      else if (v.value.length !== first.value.length || v.value.some((x, i) => Math.abs(x - first!.value[i]!) > 1e-6)) {
+        err('slot-default-mismatch', `${where} (${v.value.join(', ')}) differs from ${first.where} (${first.value.join(', ')}); a slot has one default value`, `Give the targets of slot "${slot.id}" the same value first.`);
+      }
+      if (!['shape', 'text', 'group'].includes(layer.type)) issues.push({ severity: 'warning', code: 'slot-not-exported', location: loc, message: `Layer "${t.layerId}" is a ${layer.type} layer, which Lottie export leaves out; this target will not be in the file` });
+      else if (!layer.visible) issues.push({ severity: 'warning', code: 'slot-not-exported', location: loc, message: `Layer "${t.layerId}" is hidden, so it is not exported; this target will not be in the file` });
+    }
+  }
   return issues;
 }

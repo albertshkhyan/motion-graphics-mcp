@@ -1,6 +1,6 @@
 # Tool reference
 
-Generated from the server (66 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
+Generated from the server (68 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
 
 ## Project, scenes & compositions
 
@@ -755,6 +755,31 @@ Run all QA checks (timeline, assets, clipping, motion analysis, critique), rende
 ## undefined
 
 Toolset `lottie` (see `--toolsets` in the README).
+
+### `set_slot`
+
+Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position or transform.scale. The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `project`? | string | Project directory (or its project.mgm.json). Defaults to the open project. |
+| `compositionId`? | string | Composition id. Defaults to the first scene's composition. |
+| `id` | string | Slot id apps use in code: letters, digits and underscores, starting with a letter or underscore |
+| `label`? | string | Human-readable name, e.g. "Brand colour" |
+| `targets` | array |  |
+
+### `remove_slot`
+
+Remove a slot: the next export_lottie writes its targets as plain values. Apps that set the slot by id will no longer change anything. Destructive: requires confirm: true. Undo with restore_project_revision.
+
+_**destructive: requires `confirm: true`**_
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `project`? | string | Project directory (or its project.mgm.json). Defaults to the open project. |
+| `compositionId`? | string | Composition id. Defaults to the first scene's composition. |
+| `id` | string |  |
+| `confirm`? | boolean | Must be true to perform this destructive operation |
 
 ### `export_lottie`
 

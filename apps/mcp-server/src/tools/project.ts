@@ -68,6 +68,7 @@ export function projectOverview(dir: string, project: Project) {
           };
         }),
         markers: c.markers,
+        ...(c.slots.length ? { slots: c.slots } : {}),
       };
     }),
     assets: project.assets.map((a) => ({ id: a.id, kind: a.kind, path: a.path, license: a.license.id })),

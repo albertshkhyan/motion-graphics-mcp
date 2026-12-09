@@ -2,12 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sha256File } from '@motion-graphics-mcp/asset-manager';
-import { ensureProjectDirs, isProjectDir, MgmError, newProject, projectIds, saveProject, slugify, uniqueId } from '@motion-graphics-mcp/core';
-import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, type BakedProperty, type ImportedImage, type LottieImportResult, type LottieValidation, type SampledProperty } from '@motion-graphics-mcp/lottie';
-import { AssetSchema, SceneSchema, type Asset, type Project } from '@motion-graphics-mcp/scene-schema';
+import { ensureProjectDirs, getComposition, isProjectDir, MgmError, newProject, projectIds, removeSlot, saveProject, setSlot, slugify, uniqueId } from '@motion-graphics-mcp/core';
+import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type LottieImportResult, type LottieValidation, type SampledProperty } from '@motion-graphics-mcp/lottie';
+import { AssetSchema, SceneSchema, SLOT_PROPERTIES, type Asset, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
+import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { defineTool, projectArg, READ_ONLY, targetArg, WRITES, type ToolSpec } from '../toolkit.js';
+import { compositionArg, confirmArg, defineTool, projectArg, READ_ONLY, REMOVES, targetArg, WRITES, type ToolSpec } from '../toolkit.js';
 
 /** Lottie files larger than this are refused (a typical UI animation is well under 1 MB). */
 const MAX_LOTTIE_BYTES = 50 * 1024 * 1024;
@@ -92,6 +93,45 @@ export function registerLottieTools(server: McpServer, session: Session): void {
   const T = <S extends z.ZodRawShape>(spec: ToolSpec<S>) => defineTool(server, session, 'lottie', spec);
 
   T({
+    name: 'set_slot',
+    title: 'Set slot',
+    description: `Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position or transform.scale. The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.`,
+    input: {
+      project: projectArg,
+      compositionId: compositionArg,
+      id: z.string().describe('Slot id apps use in code: letters, digits and underscores, starting with a letter or underscore'),
+      label: z.string().max(120).optional().describe('Human-readable name, e.g. "Brand colour"'),
+      targets: z.array(z.object({ layerId: z.string(), property: z.enum(Object.keys(SLOT_PROPERTIES) as [SlotProperty, ...SlotProperty[]]) })).min(1),
+    },
+    annotations: WRITES,
+    handler: async (a, s) => {
+      const { result, dir } = await s.mutate(a.project, `slot ${a.id}`, (p) => {
+        const r = setSlot(p, a.compositionId, { id: a.id, targets: a.targets, ...(a.label !== undefined ? { label: a.label } : {}) });
+        const comp = getComposition(p, a.compositionId);
+        const issues = checkSlots(comp).filter((i) => i.location === `${comp.id}/slots/${a.id}` || i.message.includes(`slot "${a.id}"`));
+        const errors = issues.filter((i) => i.severity === 'error');
+        if (errors.length) throw new MgmError('INVALID_INPUT', `Slot "${a.id}" cannot be exported: ${errors.map((e) => e.message).join('; ')}`, { hint: errors[0]!.fix ?? 'Change the targets.' });
+        return { ...r, composition: comp.id, warnings: issues.map((i) => i.message) };
+      });
+      const { warnings, ...data } = result;
+      return { summary: `${data.replaced ? 'Replaced' : 'Created'} slot "${a.id}" with ${a.targets.length} target(s) in ${data.composition}`, data, warnings, projectDir: dir };
+    },
+  });
+
+  T({
+    name: 'remove_slot',
+    title: 'Remove slot',
+    description: 'Remove a slot: the next export_lottie writes its targets as plain values. Apps that set the slot by id will no longer change anything. Destructive: requires confirm: true. Undo with restore_project_revision.',
+    input: { project: projectArg, compositionId: compositionArg, id: z.string(), confirm: confirmArg },
+    annotations: REMOVES,
+    handler: async (a, s) => {
+      if (a.confirm !== true) throw new MgmError('CONFIRMATION_REQUIRED', `Removing slot "${a.id}" requires confirm: true`, { hint: 'Call again with confirm: true. It can be undone with restore_project_revision.' });
+      const { result, dir } = await s.mutate(a.project, `remove slot ${a.id}`, (p) => removeSlot(p, a.compositionId, a.id));
+      return { summary: `Removed slot "${a.id}"`, data: { removed: result }, projectDir: dir };
+    },
+  });
+
+  T({
     name: 'export_lottie',
     title: 'Export Lottie',
     description:
@@ -118,17 +158,29 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       if (!validation.valid) warnings.push(`The file has ${validation.errors.length} schema error(s); some players may reject it.`);
       for (const o of report.omitted) warnings.push(`Not exported${o.layerId ? ` (${o.layerId})` : ''}: ${o.detail}`);
       for (const o of report.approximated) warnings.push(`Approximated${o.layerId ? ` (${o.layerId})` : ''}: ${o.detail}`);
-      let verification: unknown = null;
+      let verification: Record<string, unknown> | null = null;
       const images: Array<{ data: Buffer; mime: 'image/png' }> = [];
       if (a.verify) {
         const v = await verifyLottie({ project, projectDir: dir, animation, report, samples: a.verifyFrames });
         verification = { passed: v.passed, player: v.player, reference: v.reference, thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings };
         images.push({ data: v.worstImage, mime: 'image/png' });
         if (!v.passed) warnings.push(`Skottie and the engine disagree beyond the thresholds (worst frame ${v.worst.frame}: ${(v.worst.differentRatio * 100).toFixed(2)}% of pixels). The image shows reference | Lottie | difference.`);
+        if (report.slots.length) {
+          const probes = await verifySlots({ project, projectDir: dir, animation, report });
+          verification.slots = probes.map(({ image: _i, ...probe }) => probe);
+          verification.passed = v.passed && probes.every((p) => p.passed);
+          for (const p of probes) {
+            if (!p.found) warnings.push(`Slot "${p.slot}": Skottie found no such slot in the file.`);
+            else if (!p.passed) {
+              warnings.push(`Slot "${p.slot}": with the slot set to ${JSON.stringify(p.probe)}, Skottie and the engine disagree on frame ${p.frame} (${(p.comparison.differentRatio * 100).toFixed(2)}% of pixels). The image shows reference | Lottie | difference.`);
+              images.push({ data: p.image, mime: 'image/png' });
+            } else if (!p.changed) warnings.push(`Slot "${p.slot}": the probe value did not change frame ${p.frame} (is the target visible then?), so the check proves nothing.`);
+          }
+        }
       }
       const omittedLayers = report.omitted.filter((o) => o.scope === 'layer').length;
       return {
-        summary: `Lottie ${report.width}x${report.height} @${report.fps}fps, ${report.frames} frames, ${(text.length / 1024).toFixed(1)} KB → ${file}${omittedLayers ? ` (${omittedLayers} layer(s) omitted)` : ''}`,
+        summary: `Lottie ${report.width}x${report.height} @${report.fps}fps, ${report.frames} frames, ${(text.length / 1024).toFixed(1)} KB → ${file}${report.slots.length ? `, ${report.slots.length} slot(s)` : ''}${omittedLayers ? ` (${omittedLayers} layer(s) omitted)` : ''}`,
         data: {
           file,
           bytes: text.length,
@@ -143,6 +195,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
           omitted: report.omitted,
           approximated: report.approximated,
           sampled: sampledSummary(report.sampled),
+          slots: report.slots,
           validation: validationSummary(validation),
           verification,
         },

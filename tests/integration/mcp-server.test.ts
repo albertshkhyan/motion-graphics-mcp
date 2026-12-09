@@ -46,7 +46,7 @@ describe('MCP server over stdio', () => {
 
   it('annotates every tool explicitly (local, and destructive only where content is removed)', async () => {
     const { tools } = await client.listTools();
-    const removes = new Set(['remove_layer', 'remove_scene', 'remove_keyframe', 'cancel_render']);
+    const removes = new Set(['remove_layer', 'remove_scene', 'remove_keyframe', 'remove_slot', 'cancel_render']);
     for (const t of tools) {
       const a = t.annotations;
       expect(a, t.name).toBeTruthy();
@@ -209,5 +209,33 @@ describe('MCP server over stdio', () => {
 
   it('never writes logs to stdout (MCP channel stays clean) and logs to stderr', () => {
     expect(stderr).toMatch(/"msg":"ready"/);
+  });
+
+  it('makes values editable as Lottie slots, and checks each slot in Skottie', async () => {
+    const project = 'slots-project';
+    expect((await call('create_project', { name: 'Slots', dir: project, width: 200, height: 120, fps: 24, duration: 1, background: 'transparent' })).ok).toBe(true);
+    expect((await call('add_layer', { project, type: 'shape', layer: { id: 'chip', shape: { kind: 'rect', width: 120, height: 60 }, fill: '#7c3aed' } })).ok).toBe(true);
+
+    // A slot that cannot be exported is refused, and nothing is saved.
+    const bad = await call('set_slot', { project, id: 'brand', targets: [{ layerId: 'nope', property: 'fill' }] });
+    expect(bad.error?.code).toBe('INVALID_INPUT');
+    expect((await call('inspect_project', { project })).data.compositions[0].slots).toBeUndefined();
+
+    const set = await call('set_slot', { project, id: 'brand', label: 'Brand colour', targets: [{ layerId: 'chip', property: 'fill' }] });
+    expect(set.ok, JSON.stringify(set.error)).toBe(true);
+    expect(set.data.replaced).toBe(false);
+    expect((await call('inspect_project', { project })).data.compositions[0].slots).toEqual([{ id: 'brand', label: 'Brand colour', targets: [{ layerId: 'chip', property: 'fill' }] }]);
+
+    const lottie = await call('export_lottie', { project, target: 'sequence', verifyFrames: 2 });
+    expect(lottie.ok, JSON.stringify(lottie.error)).toBe(true);
+    expect(lottie.data.slots).toEqual([expect.objectContaining({ id: 'brand', type: 'color', properties: 1 })]);
+    expect(lottie.data.validation.warningCount).toBe(0);
+    expect(lottie.data.verification.passed).toBe(true);
+    expect(lottie.data.verification.slots).toEqual([expect.objectContaining({ slot: 'brand', found: true, passed: true, changed: true })]);
+    expect(JSON.parse(fs.readFileSync(lottie.data.file, 'utf8')).slots.brand.p.k).toEqual([0.4863, 0.2275, 0.9294, 1]);
+
+    expect((await call('remove_slot', { project, id: 'brand' })).error?.code).toBe('CONFIRMATION_REQUIRED');
+    expect((await call('remove_slot', { project, id: 'brand', confirm: true })).ok).toBe(true);
+    expect((await call('remove_slot', { project, id: 'brand', confirm: true })).error?.code).toBe('NOT_FOUND');
   });
 });

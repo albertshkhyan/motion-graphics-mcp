@@ -135,7 +135,7 @@ Use the same command and arguments. Server options:
 
 ### Toolsets
 
-Clients put every tool's name, description and input schema into the model's context: about 18k tokens for all 66 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
+Clients put every tool's name, description and input schema into the model's context: about 19k tokens for all 68 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
 
 | Toolset | Tools | Approx. tokens | Contents |
 | --- | --- | --- | --- |
@@ -145,7 +145,7 @@ Clients put every tool's name, description and input schema into the model's con
 | `assets` | 4 | 800 | Import, list, procedural generation, licences |
 | `render` | 7 | 1,700 | Preview, render, progress, contact sheets, export |
 | `qa` | 10 | 1,800 | Single-frame render and capture, comparison, validation, motion analysis, critique, reports |
-| `lottie` | 3 | 900 | Lottie export with schema check and Skottie comparison, validation, preview |
+| `lottie` | 6 | 1,900 | Lottie export with schema check and Skottie comparison, slots (runtime-editable values), import, validation, preview |
 | `utilities` | 8 | 1,000 | Renderers, capabilities, presets, dependencies, compatibility |
 
 For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.
@@ -157,7 +157,7 @@ Two working guides ship with the server. Each one is both an agent skill and an 
 | Guide | Covers |
 | --- | --- |
 | [motion-design](skills/motion-design/SKILL.md) | The build, preview, critique and render loop; coordinates; timing and easing; recipes |
-| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, `export_lottie` and how to read its report and verification, checking and importing Lottie files from other tools |
+| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, runtime-editable values (slots), `export_lottie` and how to read its report and verification, checking and importing Lottie files from other tools |
 
 - **As skills:** copy or symlink the folders into `.claude/skills/` (project) or `~/.claude/skills/` (all projects) for Claude Code, or into your agent's skills folder.
 - **As prompts:** clients that support MCP prompts list them as `motion-design` (optional `brief`) and `lottie-export` (optional `project` and `target`). In Claude Code they are the slash commands `/mcp__motion-graphics__motion-design` and `/mcp__motion-graphics__lottie-export`. The prompts read the same `SKILL.md` files, so the two never drift apart.
