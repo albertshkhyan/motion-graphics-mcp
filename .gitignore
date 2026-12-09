@@ -8,3 +8,6 @@ examples/*/renders/previews/
 examples/*/reports/*.png
 examples/*/.mgm/
 .DS_Store
+
+# Personal Claude Code settings
+.claude/settings.local.json

@@ -1,23 +1,66 @@
-# motion-graphics-mcp
+<h1 align="center">motion-graphics-mcp</h1>
 
-A local-first [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI agents **create, edit, preview, validate and render motion graphics**. Clients include Claude Code, Cursor and any MCP client.
+<p align="center">
+  <strong>Ask your AI agent for an animation. Get an editable project, a verified video and a Lottie file you can ship in an app.</strong>
+</p>
 
-- **Editable source.** Scenes are an open, versioned JSON format (*SceneSpec*). Agents edit layers, keyframes, easings and presets through 65 validated tools, and humans can read and diff the same file.
-- **Real output, verified.** Renders are real MP4 / WebM (alpha) / MOV ProRes 4444 (alpha) / GIF / PNG-sequence files. Every render is checked with ffprobe and returns a contact-sheet image.
-- **Lottie for apps and the web.** `export_lottie` writes Lottie JSON, checks it against the official Lottie schema and compares it frame by frame with Skottie, Skia's Lottie player.
-- **Local and deterministic.** No browser, no cloud, no API keys. The same file always renders the same pixels.
-- **Undoable.** Every edit is saved as a revision, and destructive tools require explicit confirmation.
-- **Visual QA built in.** Timeline validation, motion analysis, clipping detection, frame comparison, and a motion-design critique grounded in measurements.
+<p align="center">
+  <a href="https://github.com/albertshkhyan/motion-graphics-mcp/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/albertshkhyan/motion-graphics-mcp/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Node 22+" src="https://img.shields.io/badge/node-%E2%89%A522-339933">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-stdio-6E56CF">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+</p>
 
-| Kinetic typography | Logo reveal | SVG shape morph |
-| --- | --- | --- |
-| ![Kinetic typography contact sheet](examples/kinetic-typography/renders/kinetic-typography.contact.png) | ![Logo reveal contact sheet](examples/logo-reveal/renders/logo-reveal.contact.png) | ![SVG shape morph contact sheet](examples/svg-shape-morph/renders/svg-shape-morph.contact.png) |
+<p align="center">
+  <img src="docs/media/kinetic-typography.gif" alt="Kinetic typography: IDEAS IN MOTION, built by an agent through MCP tool calls" width="600">
+</p>
 
-| Floating bottom nav with animated notch | Character emerging from a phone |
+**motion-graphics-mcp** is a local [Model Context Protocol](https://modelcontextprotocol.io) server that gives Claude Code, Cursor and other MCP clients a real motion graphics engine. The agent builds scenes from layers, keyframes, easings and templates. It looks at its own previews, critiques the timing, and renders MP4, WebM, ProRes, GIF or Lottie. Everything runs on your machine: no browser, no cloud, no API keys.
+
+```text
+> Make a 5-second kinetic type intro that says "Ideas in motion", 1920×1080, and render it.
+
+  create_project → apply_animation_preset (kinetic-typography) → animate_text
+  → animate_property (camera.zoom) → validate_timeline → preview_scene
+  → render_video ✓ 150/150 frames verified with ffprobe → generate_qa_report (95/100)
+```
+
+That's the GIF above: every frame came from MCP tool calls ([scripts/build-examples.mjs](scripts/build-examples.mjs)).
+
+## Why it's different
+
+- **🎬 Real output, checked.** Every render is decoded again with ffprobe: frame count, size and fps are compared with the project, and a contact sheet comes back so the agent can see the result.
+- **📱 Lottie that matches the video.** `export_lottie` writes Lottie JSON for lottie-web, iOS, Android and React Native, validates it against the official schema, and plays it in Skottie, Skia's Lottie player, to compare it frame by frame with the engine.
+- **✏️ Editable source, not a one-shot render.** Scenes are a versioned JSON format you can read, diff and commit. Every edit is a revision you can undo.
+- **👀 The agent reviews its own work.** Previews come back as images. Timeline validation, clipping detection, motion analysis and a measured motion-design critique return their fixes as concrete tool calls.
+- **🔒 Local and deterministic.** The same project renders the same pixels every time. Files stay inside the folders you allow.
+
+## Gallery
+
+All five were built by an agent-style script through the MCP server, and each one rendered in under 6 seconds on an Apple-silicon Mac.
+
+| Logo reveal | SVG shape morph |
 | --- | --- |
-| ![Bottom navigation notch contact sheet](examples/bottom-nav-notch/renders/bottom-nav-notch.contact.png) | ![Character emerging from phone contact sheet](examples/character-from-phone/renders/character-from-phone.contact.png) |
+| <img src="docs/media/logo-reveal.gif" alt="Logo reveal with trim-path ring, star morph, particle burst and staggered wordmark" width="420"> | <img src="docs/media/svg-shape-morph.gif" alt="A shape morphing through circle, star, heart, a custom path and hexagon" width="420"> |
+| Procedural gradient, trim-path ring, morph, particles, glow | Morph through five shapes with spring easing |
 
-Each example was built entirely through MCP tool calls ([scripts/build-examples.mjs](scripts/build-examples.mjs)). The MP4s are in `examples/*/renders/`.
+| Floating bottom nav | Character from a phone | Same animation, two formats |
+| --- | --- | --- |
+| <img src="docs/media/bottom-nav-notch.gif" alt="Mobile bottom navigation with an animated notch following the selected tab" width="200"> | <img src="docs/media/character-from-phone.gif" alt="A rigged character rising out of a phone screen and waving" width="200"> | <img src="docs/media/lottie-vs-video.gif" alt="The bottom navigation as MP4 (left) and as exported Lottie played by Skottie (right)" width="400"> |
+| Inverted-matte notch, spring bubble on an arc, 60 fps | Rigged character, matte, emerge, blink and wave | **Left:** MP4 from the engine (56 KiB). **Right:** the exported Lottie in Skottie (14 KiB of JSON) |
+
+In the Lottie on the right the card shadows are missing: shadows are effects, which Lottie export leaves out and lists in its report. The project files, MP4s, contact sheets and QA reports are in [examples/](examples).
+
+## Quick start
+
+```bash
+git clone https://github.com/albertshkhyan/motion-graphics-mcp.git
+cd motion-graphics-mcp && npm install && npm run build
+mkdir -p ~/motion-work
+claude mcp add motion-graphics -- node "$PWD/apps/mcp-server/dist/index.js" --root ~/motion-work
+```
+
+Then ask your agent for an animation. For Cursor and other clients, see [Connect it to an agent](#connect-it-to-an-agent). For the agent's working guides, see [Skills and prompts](#skills-and-prompts).
 
 ## Requirements
 
@@ -31,7 +74,7 @@ Each example was built entirely through MCP tool calls ([scripts/build-examples.
 ## Install and build
 
 ```bash
-git clone <this repo> motion-graphics-mcp
+git clone https://github.com/albertshkhyan/motion-graphics-mcp.git
 cd motion-graphics-mcp
 npm install
 npm run build
@@ -264,6 +307,7 @@ npm test                # build + vitest (unit + MCP stdio integration)
 npm run examples        # rebuild the 5 acceptance examples via MCP, verify with ffprobe
 npm run presets:previews
 node scripts/gen-tool-docs.mjs
+node scripts/build-readme-media.mjs   # README GIFs from the example renders
 ```
 
 | Doc | Contents |
