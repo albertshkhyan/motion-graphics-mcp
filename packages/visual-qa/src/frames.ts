@@ -37,23 +37,28 @@ export function compareImages(a: Buffer, b: Buffer, threshold = 0.1): ImageCompa
   if (A.width !== B.width || A.height !== B.height) {
     throw new MgmError('INVALID_INPUT', `Images differ in size (${A.width}x${A.height} vs ${B.width}x${B.height})`, { hint: 'Render both frames at the same scale.' });
   }
-  const diff = new PNG({ width: A.width, height: A.height });
-  const differentPixels = pixelmatch(A.data, B.data, diff.data, A.width, A.height, { threshold, includeAA: false });
+  return compareRgba(A.data, B.data, A.width, A.height, threshold);
+}
+
+/** Pixel comparison of two straight-alpha RGBA buffers of the same size. */
+export function compareRgba(a: Buffer, b: Buffer, width: number, height: number, threshold = 0.1): ImageComparison {
+  const diff = new PNG({ width, height });
+  const differentPixels = pixelmatch(a, b, diff.data, width, height, { threshold, includeAA: false });
   let sumAbs = 0;
   let sumSq = 0;
-  for (let i = 0; i < A.data.length; i++) {
+  for (let i = 0; i < a.length; i++) {
     if ((i & 3) === 3) continue;
-    const d = A.data[i]! - B.data[i]!;
+    const d = a[i]! - b[i]!;
     sumAbs += Math.abs(d);
     sumSq += d * d;
   }
-  const channels = (A.data.length / 4) * 3;
+  const channels = (a.length / 4) * 3;
   const mse = sumSq / channels;
   return {
-    width: A.width,
-    height: A.height,
+    width,
+    height,
     differentPixels,
-    differentRatio: differentPixels / (A.width * A.height),
+    differentRatio: differentPixels / (width * height),
     meanAbsoluteError: sumAbs / channels,
     psnr: mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse),
     identical: sumSq === 0,

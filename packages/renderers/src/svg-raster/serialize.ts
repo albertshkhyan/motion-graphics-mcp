@@ -201,12 +201,15 @@ function serializeNode(defs: Defs, node: RenderNode, opts: SerializeOptions, par
   let attrs = matrixAttr(node.matrix);
   if (node.opacity < 1) attrs += ` opacity="${n(node.opacity)}"`;
   attrs += filterFor(defs, node.effects);
-  if (node.blend !== 'normal') attrs += ` style="mix-blend-mode:${node.blend}"`;
+  // The blend mode applies to the matted result: a mask isolates its group, so a blend inside it
+  // would only blend with transparency (After Effects and Lottie blend the matted layer with the backdrop).
+  const blend = node.blend !== 'normal' ? ` style="mix-blend-mode:${node.blend}"` : '';
+  if (!node.mask) attrs += blend;
   let out = attrs || node.kind === 'group' ? `<g${attrs}>${inner}</g>` : inner;
   if (node.mask) {
     const maskAttr = maskFor(defs, node.mask, opts, parentWorld);
     if (maskAttr === null) return '';
-    if (maskAttr) out = `<g${maskAttr}>${out}</g>`;
+    if (maskAttr || blend) out = `<g${maskAttr}${blend}>${out}</g>`;
   }
   return out;
 }
