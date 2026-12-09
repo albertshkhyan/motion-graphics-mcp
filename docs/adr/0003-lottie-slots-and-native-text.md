@@ -1,6 +1,6 @@
 # ADR 0003: Lottie slots and native text
 
-- Status: proposed
+- Status: accepted, implemented (see [Implementation](#implementation))
 - Date: 2026-12-10
 
 ## Context
@@ -161,6 +161,41 @@ Map each text document to a text layer:
 - **Text slots:** `text.content` becomes slottable for native text layers, probed with `setTextSlot`.
 - **Done when:** native text verifies like outlines on the fixtures from 4, and the report names every font to ship.
 
+## Implementation
+
+All five pieces are built, each on its own branch, stacked in plan order:
+
+| Step | Branch | Commit |
+| --- | --- | --- |
+| 1. Slots on export | `feat/lottie-slots` | 9676a9f |
+| 2. Slots on import | `feat/lottie-slots-import` | 63c8282 |
+| 3. Fonts for Skottie | `feat/lottie-fonts` | 18a478a |
+| 4. Native text import | `feat/lottie-text-import` | 74d3431 |
+| 5. Native text export and text slots | `feat/lottie-native-text-export` | 30ee9f5 |
+
+### What we learned while building
+
+These are measured with canvaskit-wasm 0.42.0, like the spike.
+
+| Question | Result |
+| --- | --- |
+| Where does Skottie put box text (`sz`, `ps`)? | The first baseline is at `ps[1] + ascent / 100 · s`, where `ascent` comes from the font's `fonts.list` entry. Without `ascent`, it uses the font's own ascender. Horizontally, `j` aligns each line inside `[ps[0], ps[0] + sz[0]]`. |
+| Does Skottie wrap box text like the engine? | No. It breaks lines slightly earlier, so the same `maxWidth` can give a different number of lines. |
+| What if `lh` is missing? | Skottie stacks the lines anyway. The importer uses 1.2 × the font size and adds a note. |
+| How does Skottie pick a font? | By the embedded family name, with the style name choosing the weight. A missing weight falls back to the nearest one. A missing family is drawn silently with some other supplied font, so the tools warn about it rather than trusting the frame. |
+| Does Skottie draw embedded glyphs (`chars`)? | No. It ignores them and draws with the supplied fonts, or draws nothing. |
+| Does `setTextSlot` change the frame? | No. In 0.42 it stores the new value (`getTextSlot` returns it) but does not redraw. A value written into the file's `slots` table is drawn when the file loads. |
+
+### Where the build departs from the plan
+
+- **Embedded glyphs (step 4).** Skottie can't draw `chars`, so glyph shapes could never be verified against it. Text with embedded glyphs is imported as editable text instead, with a note ("embedded glyphs") that the shapes are approximated by the font. Supply the font file for an exact match.
+- **Box text on export (step 5).** Because Skottie wraps earlier, the exporter writes the engine's own line breaks into the text (`\r`). It also widens the box by two space widths so Skottie doesn't break those lines again. The exported frame matches. A string the app sets at runtime wraps in that slightly wider box, by the player's rules.
+- **More fallbacks to outlines (step 5).** Besides the three in the plan, text stays outlines when its fill or stroke is a gradient, semi-transparent or animated, when its stroke width is animated or has dashes or trim, or when a fill or stroke slot targets it. Each fallback is reported with its reason.
+- **Text slot probes (step 5).** Because `setTextSlot` doesn't redraw, the probe writes the probe string into the `slots` table of a copy of the file and compares that with the project copy. This shows the slot drives the right layer. It does not show that a player redraws when the app changes the slot; that is left to each player (open question 6).
+- **Text slots on import (step 5).** A `text.content` slot stays editable when its layer has one text document. A layer whose text changes over time becomes several text layers, so its slot keeps only its value.
+- **`text.content` in SceneSpec 1.2.0.** 1.2.0 was not yet released when step 5 added the property, so the version did not change again.
+- **Font names (step 3).** `readFontInfo` read the file name as the family and always gave weight 400 under opentype.js 2. It now reads the typographic family across the name tables, and the weight from OS/2 `usWeightClass`, or from the subfamily name when that is missing.
+
 ## Out of scope
 
 - dotLottie (`.lottie`) archives. Its themes may later map onto slots.
@@ -172,8 +207,12 @@ Map each text document to a text layer:
 1. **Slots outside Skottie.** lottie-web, lottie-ios, lottie-android and the dotLottie players were not tested. The inline fallback means a player without slot support shows the defaults. Docs and tool descriptions must say "verified in Skottie" until each player is checked.
 2. **Fonts on devices.** Each player finds fonts differently. Document where each one expects them only after checking it.
 3. **Tracking in Skottie.** In the spike, Skottie ignored the document's `tr`. A file from After Effects that uses tracking may then differ in Skottie from what lottie-web shows. Decide whether import verification treats that as the player's limitation (a note) or a failure.
+   *Decided (step 4):* the player's limitation. Tracking is imported as After Effects shows it, and the report notes that Skottie ignores it, so verification is expected to differ on that text.
 4. **`chars` in Skottie.** Does Skottie draw text from embedded glyphs? If not, imports of such files can't be verified against it.
+   *Answered (step 4):* no. Such text is imported as editable text with a note (see [Implementation](#implementation)).
 5. **Tracking on centred and right-aligned text.** The mismatch (MAE 1.84 and 1.52, against a limit of 1.5) is not a constant offset: shifting the layer by half or all of the spacing made it worse. Find whether the engine or Skottie measures the line differently before relaxing the fallback.
+   *Still open:* step 5 keeps the fallback.
+6. **Runtime text in players.** Skottie 0.42's `setTextSlot` doesn't redraw, so runtime text changes are untested in every player. Check each player the app uses, along with open question 1.
 
 ## Consequences
 
