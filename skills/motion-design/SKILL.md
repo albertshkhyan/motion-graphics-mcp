@@ -18,7 +18,7 @@ description: Use when creating, editing, reviewing or rendering motion graphics 
    - `add_layer`;
    - `animate_property`, which sets a whole track in one call;
    - `set_easing`, `morph_shape`, `animate_text`, `create_particle_system`, `animate_character`.
-4. **Look before you render.** `preview_scene` returns a contact-sheet image. Check it every time you make structural changes.
+4. **Look before you render.** `preview_scene` returns a contact-sheet image of evenly spaced frames. Check it every time you make structural changes. Even spacing can miss the moments that carry the piece, so also look at those with `render_frame { project, time }`: when the focal element lands, when the text is fully on, the final hold, and the seam of a loop.
 5. **Check:** run `validate_timeline` (errors block), `critique_animation` (it returns fixes as concrete tool calls), and `detect_clipping`.
 6. **Render:** `render_video` verifies the file with ffprobe and returns a preview. For long renders, pass `wait: false` and poll `get_render_progress`.
 7. **Report honestly.** Give the output path, the verification result and any warnings. Never claim an effect rendered if the tool reported it as unsupported or partial.
@@ -42,10 +42,36 @@ description: Use when creating, editing, reviewing or rendering motion graphics 
 | Element entrance | 300–600 ms | `easeOutCubic` / `easeOutQuint`; `easeOutBack` for playful overshoot |
 | Element exit | 200–400 ms (faster than the entrance) | `easeInCubic` |
 | On-screen move | 400–900 ms | `easeInOutCubic` |
-| Logo or hero reveal | 0.8–1.6 s, plus a hold of ≥ 1 s | Spring or `easeOutExpo` |
+| Logo or hero reveal | 0.8–1.6 s, plus a hold of ≥ 1 s | Spring or `easeOutQuint` (`easeOutExpo` in video only: Lottie export writes it frame by frame) |
 | Continuous loops (rotation, scroll) | — | `linear` with `loop: "cycle"` |
 
 - **Stagger** related elements by 30–80 ms per item. Animate at most 2–3 primary things at once.
+
+### Choose easing by what the element is doing
+
+Choose by the motion, not by the kind of layer: a logo, a card and a word each pick by what they do in that beat.
+
+| The element is… | Easing |
+| --- | --- |
+| entering and landing | `easeOutCubic`, or `easeOutQuint` for a longer, softer landing |
+| settling into its final place (logo lockup, a count-up's last digits) | `easeOutQuint` or a well-damped spring; no overshoot |
+| travelling between two states | `easeInOutCubic` |
+| moving the camera | `easeInOutSine`: calmer than the objects in the shot |
+| exiting | `easeInCubic`, shorter than the entrance |
+| exiting into a hard cut | `easeInQuart`, cut before it settles |
+| the one focal flourish | `easeOutBack` on scale only, position stays controlled |
+| moving mechanically (spinners, scanners, progress) | `linear`; `steps` for counters and typewriter text |
+
+Start from the nearest row and change one quality (how fast it starts, how softly it lands, how much it overshoots) with `{type:"cubicBezier",points:[x1,y1,x2,y2]}`. Don't give every layer the same curve.
+
+### Choreography
+
+- **One focal element** gets the strongest motion: overshoot, snap, the longest travel. Supporting elements use the calmer rows above and arrive 2–8 frames after it in UI, 4–14 frames in expressive pieces.
+- **Coordinate properties on purpose.** Lock them together for UI (buttons, panels, toggles). For logos and hero moments, let one property lead and the others follow by a few frames. Let opacity finish before the move settles, so the element is readable while it lands.
+- **Stagger from a meaningful origin:** reading order, outward from the focal element, or along a path. Repeated elements that move in lockstep look mechanical: offset their phase by index or distance.
+- **Leave things still.** Not every layer needs every property animated, and stillness is what makes motion read.
+- **Scale time with distance.** A long travel needs more time and a gentler acceleration; a small UI move stays short.
+- **Land on the strongest frame.** The last 10–20 % of a move decides how it feels, and the final frame should be the best composition, not just where the motion stopped.
 - **Text must stay readable:** hold it for at least 0.3 s per word, plus 1 s.
 - **Accessibility:** no more than 3 flashes per second (WCAG 2.3.1). Keep text contrast ≥ 4.5:1. For UI motion, consider a reduced-motion composition.
 

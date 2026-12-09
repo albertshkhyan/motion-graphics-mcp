@@ -26,6 +26,7 @@ Everything runs locally. Skottie (Skia's Lottie player, the one used in Chrome a
 Exported exactly:
 
 - shapes, SVG paths and morphs (`morph_shape`);
+- fill rules (`fillRule: "evenodd"` for holes);
 - solid fills, linear and radial gradients;
 - strokes, including dashes, caps, joins and trim paths;
 - transforms, anchors, parenting, opacity;
@@ -60,19 +61,37 @@ Other rules:
   2. Link it as the original's `reducedMotionCompositionId` (`update_composition`).
   3. Export both, so the app can choose the calmer file when the user has reduced motion turned on.
 
+### Artwork from SVG
+
+An SVG brought in with `import_asset` becomes an image layer, and image layers are not exported. For Lottie, rebuild the artwork as shape layers with `path` shapes (`add_layer`), one layer per part that moves:
+
+- **Split by meaning.** For a logo, separate the mark, the wordmark and the accents. For an icon, animate its semantic parts, not arbitrary path fragments.
+- **Resolve the SVG's own styling first.** Classes, CSS variables, inherited styles, filters and web fonts have no Lottie equivalent: put the colours on the layers and turn text into paths.
+- **Holes.** A shape whose subpaths cut holes needs the SVG's own fill rule: set `fillRule: "evenodd"` when the SVG uses it. If a shape relies on overlapping subpaths cancelling each other, consider splitting it into simpler shapes. Check the holes on the first frame, during the reveal and on the settled frame.
+- **Strokes.** Keep a stroke as a stroke when drawing it on (trim) is the animation.
+- **Morphs.** Lottie players move vertex N to vertex N. With `morph: "auto"` (the default) the exporter lines the paths up for you. If you set `morph: "direct"`, give every keyframe the same structure: the same commands in the same order, starting at the same point and drawn in the same direction. If two shapes have little in common, a crossfade or a mask reveal often reads better than a morph.
+
 ## Keep the file small
 
 Easings become Lottie cubic-bezier keyframes when the curve can be reproduced within the tolerances below. Anything else is written frame by frame. That is exact, but larger. The report's `sampled` list says what was sampled and why:
 
 | `reason` | Cause | Smaller alternative |
 | --- | --- | --- |
-| `easing` | bounce, elastic, or a spring that needs too many pieces | a cubic easing (`easeOutBack` for overshoot), or a stiffer, more damped spring |
+| `easing` | bounce, elastic, `easeInExpo`/`easeOutExpo`, or a spring that needs too many pieces | a cubic easing (`easeOutQuint` instead of expo, `easeOutBack` for overshoot), or a stiffer, more damped spring |
 | `clamp` | the fitted curve overshoots where the engine clamps (opacity, trim) | an easing without overshoot on that property |
 | `color-space` | any colour animation: the engine blends in linear light, players blend in sRGB | animate opacity of two layers instead, or accept it (colour tracks are short) |
 | `loop` | a track with `loop` set that keeps going after its last keyframe | write out the keyframes for the whole duration |
 | `modifier` | wiggle and other modifiers | keep them short, or on one property |
 | `motion-path` | position along a path | usually fine; keep the path simple |
 | `derived` | text animators (per glyph, per frame), animated primitive sizes | fewer animated characters (`unit: "word"`), or `shape.d` morphs instead of animated rect/ellipse sizes |
+
+Bezier keyframes per eased segment, measured on a 0.5 s move of 200 px at 30 fps (the counts grow with distance and duration):
+
+- 1 keyframe: `{type:"cubicBezier"}`, always exact;
+- 1 keyframe: `linear`, `easeInSine`, `easeInQuad`/`easeOutQuad`, `easeInBack`/`easeOutBack`;
+- 2–4 keyframes: the other Sine, Quad, Cubic, Quart, Quint, Circ and Back curves;
+- 3–5 keyframes: springs (fewer when stiffer and more damped); 7: `easeInOutExpo`;
+- written frame by frame: `easeInExpo`, `easeOutExpo`, every elastic and every bounce.
 
 Text animators are the biggest cost: each glyph gets its own sampled transform. Two of the bundled examples with animated text are about 150 KB, while `bottom-nav-notch` is 14 KB. For UI, aim for tens of KB; the `export_lottie` summary gives the size.
 
@@ -115,6 +134,13 @@ Tolerances, which bound the error of every fitted keyframe at every frame:
 - stroke width 0.02;
 - trim 0.05 %;
 - path points 0.05 px.
+
+## Look at the loop seam and the key moments
+
+Verification compares frames spread evenly over the animation. It proves the file matches the engine, not that the motion reads well at the moments that matter. After a passing export:
+
+- **Loops.** A player shows the last frame, then frame 0. For a seamless loop, put the closing keyframe (equal to the first) at the composition's end time, not at the last frame's time. Then the last frame is one step before the start, as any other step is. A closing keyframe on the last frame shows the same pose twice in a row, a visible hitch. Check with `preview_lottie { file, frames: [0, 1, N-2, N-1] }`, where N is the frame count: the step from N-1 to 0 should look like the step from 0 to 1.
+- **Key moments.** Pass the frames where something lands to `preview_lottie { file, frames: [...] }` (up to 16): the focal element settling, the text fully on, a marker's segment boundary, the final hold. With `verifyFrames` you can also compare more frames, but it still spreads them evenly.
 
 ## When verification fails
 

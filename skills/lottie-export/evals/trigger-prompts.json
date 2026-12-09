@@ -1,0 +1,15 @@
+[
+  { "query": "Export the loader composition as Lottie for our React Native app.", "should_trigger": true, "reason": "Lottie delivery of a project composition." },
+  { "query": "Is this animation.json from LottieFiles valid? Show me what it draws.", "should_trigger": true, "reason": "Checking and previewing a Lottie file from elsewhere." },
+  { "query": "Import this After Effects bodymovin export so I can change the colours.", "should_trigger": true, "reason": "import_lottie into editable layers." },
+  { "query": "The Lottie verification failed on frame 42, what's wrong?", "should_trigger": true, "reason": "Reading an export_lottie report." },
+  { "query": "Why is my exported Lottie 400 KB? It's just a button animation.", "should_trigger": true, "reason": "File size: the sampled list and easing choices." },
+  { "query": "Make a success checkmark animation for iOS and Android.", "should_trigger": true, "reason": "UI motion that ships to apps: Lottie is the right format." },
+  { "query": "The Lottie loop stutters once per cycle in the app.", "should_trigger": true, "reason": "Loop seam check." },
+  { "query": "Turn our SVG logo into a Lottie that draws itself in.", "should_trigger": true, "reason": "SVG artwork rebuilt as shape layers for Lottie." },
+  { "query": "Render a 10-second kinetic type intro as MP4.", "should_trigger": false, "reason": "Video delivery: motion-design." },
+  { "query": "Make the logo reveal feel less robotic.", "should_trigger": false, "reason": "Timing and easing taste: motion-design, unless it ships as Lottie." },
+  { "query": "Add a particle burst behind the title and render a GIF.", "should_trigger": false, "reason": "Particles and GIF: video path." },
+  { "query": "Optimise this SVG file's size.", "should_trigger": false, "reason": "SVG optimisation without animation." },
+  { "query": "How do I play a Lottie file in a web page with lottie-web?", "should_trigger": false, "reason": "Player integration code, not exporting or checking a file." }
+]
