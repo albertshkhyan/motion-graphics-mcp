@@ -1,7 +1,7 @@
 # Visual QA report: Logo Reveal
 
 - Target: `sequence`
-- Generated: 2026-12-07T19:38:55.060Z
+- Generated: 2026-12-09T16:05:56.891Z
 - Score: **89/100**
 - Errors: 0 · Warnings: 1 · Recommendations: 3
 
@@ -60,7 +60,7 @@ Idle spans (>1s without motion): 3.30–4.50s
     "pixelFormat": "yuv420p",
     "hasAlpha": false,
     "audioCodec": null,
-    "sizeBytes": 1384717
+    "sizeBytes": 1363341
   },
   "decodedFrames": 135,
   "expected": {

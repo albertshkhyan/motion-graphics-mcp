@@ -1,7 +1,7 @@
 # Visual QA report: Bottom Nav Notch
 
 - Target: `sequence`
-- Generated: 2026-12-07T19:38:40.802Z
+- Generated: 2026-12-09T16:05:46.116Z
 - Score: **94/100**
 - Errors: 0 · Warnings: 0 · Recommendations: 9
 
@@ -75,7 +75,7 @@ Idle spans (>1s without motion): 3.15–4.60s
     "pixelFormat": "yuv420p",
     "hasAlpha": false,
     "audioCodec": null,
-    "sizeBytes": 57447
+    "sizeBytes": 57446
   },
   "decodedFrames": 276,
   "expected": {

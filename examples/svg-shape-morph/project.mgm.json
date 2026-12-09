@@ -3,8 +3,8 @@
   "id": "svg-shape-morph",
   "name": "SVG Shape Morph",
   "description": "",
-  "createdAt": "2026-12-07T19:38:55.066Z",
-  "updatedAt": "2026-12-07T19:38:55.073Z",
+  "createdAt": "2026-12-09T16:05:56.895Z",
+  "updatedAt": "2026-12-09T16:05:56.900Z",
   "revision": 7,
   "settings": {
     "defaultRenderer": "svg-raster"

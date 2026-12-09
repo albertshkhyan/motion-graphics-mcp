@@ -133,7 +133,7 @@
       "pixelFormat": "yuv420p",
       "hasAlpha": false,
       "audioCodec": null,
-      "sizeBytes": 252401
+      "sizeBytes": 252400
     },
     "decodedFrames": 300,
     "expected": {
@@ -143,7 +143,7 @@
       "frames": 300
     }
   },
-  "generatedAt": "2026-12-07T19:38:59.890Z",
+  "generatedAt": "2026-12-09T16:06:00.467Z",
   "score": 99,
   "summary": {
     "errors": 0,

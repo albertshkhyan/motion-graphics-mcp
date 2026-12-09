@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T19:38:59.906Z",
-  "node": "v22.23.1",
+  "generatedAt": "2026-12-09T16:06:00.491Z",
+  "node": "v22.23.3",
   "platform": "darwin-arm64",
   "results": [
     {
@@ -13,10 +13,10 @@
       "decodedFrames": 150,
       "codec": "h264",
       "sizeKiB": 626,
-      "renderSeconds": 1.63,
+      "renderSeconds": 1.07,
       "verified": true,
       "qaScore": 95,
-      "totalSeconds": 2.7,
+      "totalSeconds": 1.9,
       "previewFrames": 8
     },
     {
@@ -29,10 +29,10 @@
       "decodedFrames": 276,
       "codec": "h264",
       "sizeKiB": 56,
-      "renderSeconds": 5.53,
+      "renderSeconds": 4.11,
       "verified": true,
       "qaScore": 94,
-      "totalSeconds": 6.8,
+      "totalSeconds": 5.2,
       "previewFrames": 8
     },
     {
@@ -45,10 +45,10 @@
       "decodedFrames": 180,
       "codec": "h264",
       "sizeKiB": 219,
-      "renderSeconds": 7.25,
+      "renderSeconds": 5.59,
       "verified": true,
       "qaScore": 81,
-      "totalSeconds": 9.3,
+      "totalSeconds": 7.3,
       "previewFrames": 8
     },
     {
@@ -60,11 +60,11 @@
       "frames": 135,
       "decodedFrames": 135,
       "codec": "h264",
-      "sizeKiB": 1352,
-      "renderSeconds": 3.82,
+      "sizeKiB": 1331,
+      "renderSeconds": 2.62,
       "verified": true,
       "qaScore": 89,
-      "totalSeconds": 4.9,
+      "totalSeconds": 3.5,
       "previewFrames": 8
     },
     {
@@ -77,10 +77,10 @@
       "decodedFrames": 300,
       "codec": "h264",
       "sizeKiB": 246,
-      "renderSeconds": 3.75,
+      "renderSeconds": 2.75,
       "verified": true,
       "qaScore": 99,
-      "totalSeconds": 4.8,
+      "totalSeconds": 3.6,
       "previewFrames": 8
     }
   ]

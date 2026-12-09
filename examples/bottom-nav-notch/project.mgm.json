@@ -3,8 +3,8 @@
   "id": "bottom-nav-notch",
   "name": "Bottom Nav Notch",
   "description": "",
-  "createdAt": "2026-12-07T19:38:33.971Z",
-  "updatedAt": "2026-12-07T19:38:33.979Z",
+  "createdAt": "2026-12-09T16:05:40.954Z",
+  "updatedAt": "2026-12-09T16:05:40.960Z",
   "revision": 2,
   "settings": {
     "defaultRenderer": "svg-raster"

@@ -1,7 +1,7 @@
 # Visual QA report: Kinetic Typography
 
 - Target: `sequence`
-- Generated: 2026-12-07T19:38:33.966Z
+- Generated: 2026-12-09T16:05:40.950Z
 - Score: **95/100**
 - Errors: 0 · Warnings: 0 · Recommendations: 4
 
@@ -60,7 +60,7 @@ Time to first motion: 0.03s
     "pixelFormat": "yuv420p",
     "hasAlpha": false,
     "audioCodec": null,
-    "sizeBytes": 641227
+    "sizeBytes": 641226
   },
   "decodedFrames": 150,
   "expected": {

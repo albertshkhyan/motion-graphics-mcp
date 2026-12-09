@@ -1,7 +1,7 @@
 # Visual QA report: Character From Phone
 
 - Target: `sequence`
-- Generated: 2026-12-07T19:38:50.124Z
+- Generated: 2026-12-09T16:05:53.372Z
 - Score: **81/100**
 - Errors: 0 · Warnings: 0 · Recommendations: 32
 
@@ -103,7 +103,7 @@ Time to first motion: 0.00s
     "pixelFormat": "yuv420p",
     "hasAlpha": false,
     "audioCodec": null,
-    "sizeBytes": 224321
+    "sizeBytes": 224320
   },
   "decodedFrames": 180,
   "expected": {
