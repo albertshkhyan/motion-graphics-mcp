@@ -145,7 +145,7 @@ Clients put every tool's name, description and input schema into the model's con
 | `assets` | 4 | 800 | Import, list, procedural generation, licences |
 | `render` | 7 | 1,700 | Preview, render, progress, contact sheets, export |
 | `qa` | 10 | 1,800 | Single-frame render and capture, comparison, validation, motion analysis, critique, reports |
-| `lottie` | 6 | 1,900 | Lottie export with schema check and Skottie comparison, slots (runtime-editable values), import, validation, preview |
+| `lottie` | 6 | 2,100 | Lottie export with schema check and Skottie comparison, slots (runtime-editable values), import, validation, preview, fonts for text layers |
 | `utilities` | 8 | 1,000 | Renderers, capabilities, presets, dependencies, compatibility |
 
 For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.

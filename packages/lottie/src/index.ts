@@ -1,6 +1,7 @@
 export { exportLottie, resolveLottieTarget, LOTTIE_VERSION, TOLERANCES, type ExportedSlot, type ExportNote, type LottieExportReport, type LottieExportResult, type Omission } from './export.js';
 export { validateLottie, LOTTIE_SPEC_VERSION, type LottieIssue, type LottieValidation } from './validate.js';
 export { loadCanvasKit, SkottiePlayer, type SkottieInfo } from './skottie.js';
+export { builtinFonts, fontWarnings, hasTextLayers, loadFont, matchFonts, skottieFonts, styleWeight, type LottieFontUse, type SkottieFont } from './fonts.js';
 export { compareWithSkottie, referenceProject, sampleFrames, probeSlots, slotProbeValue, verifyLottie, verifySlots, type ProbedSlot, VERIFY_THRESHOLDS, type FrameComparison, type LottieVerification, type SkottieComparison, type SlotProbe } from './verify.js';
 export { easingPieces, fitBezier, bezierAt, type Bez, type EasingPiece } from './bezier-fit.js';
 export type { BakedProperty, BakeReason } from './props.js';

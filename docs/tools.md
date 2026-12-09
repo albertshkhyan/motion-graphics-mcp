@@ -797,7 +797,7 @@ Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-w
 
 ### `import_lottie`
 
-Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again; the worst frame comes back as an image (engine | Skottie | difference).
+Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again (Skottie gets the built-in fonts, the project's font assets and any files passed in fonts); the worst frame comes back as an image (engine | Skottie | difference).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -808,20 +808,22 @@ Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie)
 | `addScene`? | boolean (default `false`) | When adding to an existing project, also append a scene that plays the imported composition |
 | `verify`? | boolean (default `true`) | Render frames with the engine and with Skottie and compare them |
 | `verifyFrames`? | integer (default `8`) | Frames compared, spread evenly over the animation |
+| `fonts`? | array | Font files (.ttf/.otf) in the workspace for the file's text layers. The built-in Poppins weights are always supplied; Skottie draws a family it is not given with another font |
 
 ### `validate_lottie`
 
-Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). Works on any Lottie file in the workspace, not only exported ones.
+Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). For text layers it lists which font Skottie uses for each of the file's fonts: the built-in Poppins weights and any files passed in fonts. Works on any Lottie file in the workspace, not only exported ones.
 
 _read-only_
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `file` | string | Path to a Lottie .json file inside the workspace |
+| `fonts`? | array | Font files (.ttf/.otf) in the workspace for the file's text layers. The built-in Poppins weights are always supplied; Skottie draws a family it is not given with another font |
 
 ### `preview_lottie`
 
-Render frames of a Lottie JSON file with Skottie (Skia's Lottie player) and return them as one contact-sheet image, so you can see what a Lottie file actually shows. Transparent areas appear as a checkerboard. Works on any Lottie file in the workspace.
+Render frames of a Lottie JSON file with Skottie (Skia's Lottie player) and return them as one contact-sheet image, so you can see what a Lottie file actually shows. Transparent areas appear as a checkerboard. Text layers are drawn with the built-in Poppins weights and any font files passed in fonts; a family not supplied is drawn with another font, and a warning says so. Works on any Lottie file in the workspace.
 
 _read-only_
 
@@ -832,6 +834,7 @@ _read-only_
 | `count`? | integer (default `6`) | Number of evenly spaced frames when frames is not given |
 | `thumbWidth`? | integer (default `360`) |  |
 | `columns`? | integer (default `3`) |  |
+| `fonts`? | array | Font files (.ttf/.otf) in the workspace for the file's text layers. The built-in Poppins weights are always supplied; Skottie draws a family it is not given with another font |
 
 ## Utilities & capabilities
 
