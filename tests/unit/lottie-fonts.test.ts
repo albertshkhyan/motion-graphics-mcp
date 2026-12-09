@@ -49,7 +49,7 @@ describe('fonts for Skottie', () => {
   it('reads a font file\'s typographic family and weight (what players and CSS match on)', () => {
     // Poppins SemiBold and Black name their legacy family "Poppins SemiBold"/"Poppins Black"; the typographic family is "Poppins".
     expect(['Regular', 'SemiBold', 'Bold', 'Black'].map((w) => readFontInfo(path.join(BUILTIN_FONT_DIR, `Poppins-${w}.ttf`))).map((i) => `${i.family} ${i.weight}`)).toEqual(['Poppins 400', 'Poppins 600', 'Poppins 700', 'Poppins 900']);
-    expect(readFontInfo(tmpFont('Whatever-Name.ttf', blockyFont('Bold')))).toMatchObject({ family: 'Blocky', weight: 700 });
+    expect(readFontInfo(tmpFont('Whatever-Name.otf', blockyFont('Bold')))).toMatchObject({ family: 'Blocky', weight: 700 });
   });
 
   it('reads style names as weights', () => {
@@ -69,7 +69,7 @@ describe('fonts for Skottie', () => {
   });
 
   it('uses a supplied font of another family, and says which font serves each of the file\'s fonts', async () => {
-    const file = tmpFont('Blocky-Regular.ttf', blockyFont());
+    const file = tmpFont('Blocky-Regular.otf', blockyFont());
     const blocky = textFile([{ family: 'Blocky', style: 'Regular' }]);
     const withoutIt = skottieFonts();
     const withIt = skottieFonts({ files: [file] });

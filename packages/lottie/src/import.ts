@@ -11,11 +11,16 @@
  * Slots: properties carrying a slot id ("sid") are read with the slot's value, as players draw them. A
  * slot whose every property maps to a slot target (fill, stroke colour and width, opacity, position,
  * scale, rotation) in the main composition becomes a SceneSpec slot; the others keep their value only.
+ *
+ * Text layers (ty 5) become SceneSpec text layers, one per text document, placed so their first baseline
+ * sits where the Lottie one does. That needs the font's metrics: pass the fonts the project will render
+ * with (a family that is missing is measured with Poppins, as the engine draws it).
  */
-import { IDENTITY, multiply, serializeSubpaths, trs, pathLength, type Matrix, type Subpath } from '@motion-graphics-mcp/animation-engine';
+import { defaultFonts, IDENTITY, layoutText, multiply, serializeSubpaths, trs, pathLength, type FontRegistry, type Matrix, type Subpath } from '@motion-graphics-mcp/animation-engine';
 import { MgmError, uniqueId } from '@motion-graphics-mcp/core';
 import { BLEND_MODES, CompositionSchema, SLOT_PROPERTIES, SLOT_VALUE_TYPES, SlotSchema, type AnimValue, type Composition, type Easing, type Keyframe, type Paint, type Slot, type SlotKind, type SlotProperty, type SlotTarget, type Track } from '@motion-graphics-mcp/scene-schema';
 import { checkSlots } from '@motion-graphics-mcp/visual-qa';
+import { styleWeight } from './fonts.js';
 import {
   bezierToSubpath,
   cssColor,
@@ -72,6 +77,18 @@ export interface LottieImportReport {
   sampled: SampledProperty[];
   /** The file's slots: editable ones became slots of the main composition, the others keep their value. */
   slots: ImportedSlot[];
+  /** Fonts the imported text layers use, and whether the project has each family. */
+  fonts: ImportedFont[];
+}
+
+export interface ImportedFont {
+  /** `fName` in the file. */
+  name: string;
+  family: string;
+  style: string;
+  weight: number;
+  /** False when the project has no font of that family: the text is drawn with Poppins until the font is imported. */
+  available: boolean;
 }
 
 export interface ImportedSlot {
@@ -127,6 +144,8 @@ export interface LottieImportOptions {
   taken?: Set<string>;
   /** Reads an external image referenced by the file (path relative to the file). Return null when unavailable. */
   loadFile?: (relativePath: string) => Buffer | null;
+  /** Fonts the project renders with (default: the built-in Poppins weights). Text is placed with their metrics. */
+  fonts?: FontRegistry;
 }
 
 /** A layer under construction: SceneSpec layer input, completed by the schema's defaults at the end. */
@@ -277,6 +296,8 @@ class Importer {
   private readonly slotUses: Array<{ sid: string; layerId: string; property: string; value: number[] }> = [];
   /** The file's property objects that carry a slot id and were read into a property. */
   private readonly slotRead = new Set<Json>();
+  private readonly fonts: FontRegistry;
+  private readonly usedFonts = new Map<string, ImportedFont>();
 
   constructor(
     private readonly anim: Json,
@@ -284,6 +305,7 @@ class Importer {
     private readonly fileSlots: LottieFileSlot[] = [],
   ) {
     this.taken = options.taken ?? new Set();
+    this.fonts = options.fonts ?? defaultFonts();
     this.fr = Number(anim.fr);
     for (const a of Array.isArray(anim.assets) ? anim.assets : []) if (a && typeof a.id === 'string') this.assets.set(a.id, a);
   }
@@ -1110,8 +1132,11 @@ class Importer {
       }
       case 3:
         break;
+      case 5:
+        content = this.textLayers(ly, ctx, label);
+        break;
       default:
-        this.note('omitted', `${LAYER_TYPE_NAMES[ly.ty] ?? `type ${String(ly.ty)}`} layers`, ly.ty === 5 ? 'Text layers are not imported yet; each is kept as an empty group so parenting still works. Rebuild the text with add_text_layer.' : 'This layer type has no SceneSpec equivalent; an empty group keeps its place.', label);
+        this.note('omitted', `${LAYER_TYPE_NAMES[ly.ty] ?? `type ${String(ly.ty)}`} layers`, 'This layer type has no SceneSpec equivalent; an empty group keeps its place.', label);
     }
 
     let children = content;
@@ -1170,7 +1195,7 @@ class Importer {
     const slots = this.slots(main);
     if (width % 2 || height % 2) this.note('approximated', 'odd size', `The file is ${width}x${height}; video encoders need even sizes, so render_video asks for an even size (Lottie export and previews are unaffected).`, null);
     if (a.ddd === 1) this.note('approximated', '3D layers', 'The file uses 3D layers; they are flattened to 2D.', null);
-    if (Array.isArray(a.chars) && a.chars.length) this.note('omitted', 'text glyphs', 'Glyph outlines for text layers are not imported.', null);
+    if (Array.isArray(a.chars) && a.chars.length) this.note('approximated', 'embedded glyphs', 'The file embeds glyph outlines ("chars"); text is imported as editable text in its font instead. lottie-web can draw the embedded outlines, Skottie draws fonts only: import the font files for an exact match.', null);
     if (normalizeLegacyColors(a).scaled > 0) this.note('approximated', '0-255 colours', `The file (Bodymovin ${String(a.v)}) stores colours as 0-255; they are read the way lottie-web reads them. Skottie draws such colours as white, so verification compares against a copy with colours scaled to 0-1.`, null);
 
     const compositions = [main, ...this.compositions];
@@ -1205,8 +1230,91 @@ class Importer {
         approximated: notes.filter((n) => n.kind === 'approximated').map(strip),
         sampled: this.sampled,
         slots,
+        fonts: [...this.usedFonts.values()],
       },
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // text
+  // -------------------------------------------------------------------------
+
+  /** A text layer's documents as SceneSpec text layers in layer coordinates (one per document keyframe). */
+  private textLayers(ly: Json, ctx: LayerCtx, label: string): L[] {
+    const t = ly.t ?? {};
+    const docs: Json[] = Array.isArray(t.d?.k) ? t.d.k.filter((k: Json) => k && typeof k.s === 'object') : [];
+    if (docs.length === 0) {
+      this.note('omitted', 'empty text', 'A text layer without a text document is kept as an empty group.', label);
+      return [];
+    }
+    if (Array.isArray(t.a) && t.a.length) this.note('omitted', 'text animators', 'Text animators (per-character animation) are not imported; the text is drawn without them. Rebuild them with add_text_animator.', label);
+    if (t.p && t.p.m !== undefined) this.note('omitted', 'text on a path', 'Text on a path is drawn on a straight line.', label);
+    return docs.map((k, i) => {
+      const layer = this.textLayer(k.s, label, docs.length > 1 ? `${label} ${i + 1}` : label);
+      if (docs.length > 1) {
+        // A document holds from its keyframe to the next one; the first one also before its keyframe.
+        const from = i === 0 ? 0 : Math.max(0, tsec(this.sec(ctx.lt, Number(k.t ?? 0))));
+        const next = docs[i + 1];
+        layer.inPoint = from;
+        layer.outPoint = next ? Math.max(from, tsec(this.sec(ctx.lt, Number(next.t ?? 0)))) : null;
+      }
+      return layer;
+    });
+  }
+
+  /** One text document: style, paint and the offset that puts its first baseline where Lottie puts it. */
+  private textLayer(doc: Json, label: string, name: string): L {
+    const list: Json[] = Array.isArray(this.anim.fonts?.list) ? this.anim.fonts.list : [];
+    const font = list.find((f) => f?.fName === doc.f);
+    const family = String(font?.fFamily || doc.f || 'Poppins');
+    const style = String(font?.fStyle || 'Regular');
+    const fontWeight = Math.min(900, Math.max(100, styleWeight(style)));
+    const available = this.fonts.has(family);
+    const key = `${family}\u0000${style}`;
+    if (!this.usedFonts.has(key)) this.usedFonts.set(key, { name: String(doc.f ?? ''), family, style, weight: fontWeight, available });
+    if (!available) this.note('approximated', 'missing fonts', `Font "${family}" ${style} is not in the project; the text keeps that family and is drawn with Poppins until the font is imported (import_asset, or pass it in fonts).`, label);
+    if (/italic|oblique/i.test(style)) this.note('approximated', 'italic text', `Italic styles are drawn upright unless the project's "${family}" font is itself italic.`, label);
+
+    const fontSize = Math.max(0.01, Number(doc.s) || 12);
+    let content = String(doc.t ?? '').replace(/\r\n|\r|\u0003/g, '\n');
+    if (doc.ca === 1) content = content.toUpperCase();
+    else if (doc.ca === 2) this.note('approximated', 'small caps', 'Small caps are drawn as typed.', label);
+    if (content.length > 5000) {
+      this.note('approximated', 'long text', 'Text longer than 5000 characters is cut.', label);
+      content = content.slice(0, 5000);
+    }
+    const lh = Number(doc.lh) > 0 ? Number(doc.lh) : fontSize * 1.2;
+    const tracking = Number(doc.tr) || 0;
+    if (tracking !== 0) this.note('approximated', 'tracking', 'Letter spacing (tracking) is imported as After Effects and lottie-web show it. Skottie ignores it, so verification against Skottie differs on this text.', label);
+    if (Number(doc.ls) && Number(doc.ls) !== 0) this.note('approximated', 'baseline shift', 'Baseline shift is dropped.', label);
+    const j = Number(doc.j ?? 0);
+    const align = j === 1 || j === 4 ? 'right' : j === 2 || j === 5 ? 'center' : 'left';
+    if (j >= 3) this.note('approximated', 'justified text', 'Justified text is drawn aligned to one side (the side of its last line).', label);
+    const box = Array.isArray(doc.sz) && doc.sz.length >= 2 && Number(doc.sz[0]) > 0 ? { w: Number(doc.sz[0]), h: Number(doc.sz[1]) || 0, x: Number(doc.ps?.[0] ?? 0), y: Number(doc.ps?.[1] ?? 0) } : null;
+
+    const text = { content, fontFamily: family, fontWeight, fontSize, lineHeight: lh / fontSize, letterSpacing: (tracking * fontSize) / 1000, align, maxWidth: box ? box.w : null };
+    // Where the engine puts the first baseline, relative to the layer origin (it centres the block on y = 0).
+    const resolved = this.fonts.resolve(family, fontWeight);
+    const scale = fontSize / resolved.font.unitsPerEm;
+    const lines = layoutText(this.fonts, { ...text, content: content || ' ' } as never).lineCount;
+    if (!(Number(doc.lh) > 0) && lines > 1) this.note('approximated', 'line height', 'The file gives no line height; lines are spaced 1.2 times the font size. Players differ here (Skottie stacks such lines).', label);
+    const engineBaseline = -(lh * lines) / 2 + lh / 2 + ((resolved.font.ascender + resolved.font.descender) / 2) * scale;
+    // Lottie point text has its first baseline on the layer origin; box text starts at the box top.
+    let x = 0;
+    let baseline = 0;
+    if (box) {
+      x = box.x + (align === 'center' ? box.w / 2 : align === 'right' ? box.w : 0);
+      // The first baseline sits the file's font ascent (percent of the size) below the box top; without one, the font's own ascender.
+      baseline = box.y + (Number.isFinite(Number(font?.ascent)) && font?.ascent !== undefined ? (Number(font.ascent) / 100) * fontSize : resolved.font.ascender * scale);
+      if (box.h > 0 && lh * lines > box.h + 0.5) this.note('approximated', 'text box height', 'Text past the bottom of its box is drawn; Lottie players may cut it.', label);
+    }
+
+    const fc = Array.isArray(doc.fc) ? toNumbers(doc.fc) : null;
+    const sc = Array.isArray(doc.sc) ? toNumbers(doc.sc) : null;
+    const sw = Number(doc.sw) || 0;
+    const stroke = sc && sw > 0 ? { paint: cssColor(sc), width: sw, lineJoin: 'miter', lineCap: 'butt' } : null;
+    if (stroke && fc && doc.of !== true) this.note('approximated', 'text stroke under fill', 'The text stroke is drawn over the fill (the file draws the fill over it).', label);
+    return { type: 'text', id: this.newId(name), name: name.slice(0, 120), text, fill: fc ? cssColor(fc) : null, stroke, transform: { position: [x, baseline - engineBaseline] } };
   }
 
   /**

@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { sha256File } from '@motion-graphics-mcp/asset-manager';
+import { createEngineContext } from '@motion-graphics-mcp/animation-engine';
+import { importAsset, sha256File } from '@motion-graphics-mcp/asset-manager';
 import { ensureProjectDirs, getComposition, isProjectDir, MgmError, newProject, projectIds, removeSlot, saveProject, setSlot, slugify, uniqueId } from '@motion-graphics-mcp/core';
-import { compareWithSkottie, exportLottie, fontWarnings, gridPng, hasTextLayers, importLottie, matchFonts, normalizeLegacyColors, probeSlots, resolveSlots, sampleFrames, skottieFonts, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type ImportedSlot, type LottieFontUse, type LottieImportResult, type LottieValidation, type ProbedSlot, type SampledProperty, type SkottieFont } from '@motion-graphics-mcp/lottie';
+import { compareWithSkottie, exportLottie, fontWarnings, gridPng, hasTextLayers, importLottie, loadFont, matchFonts, normalizeLegacyColors, probeSlots, resolveSlots, sampleFrames, skottieFonts, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type ImportedSlot, type LottieFontUse, type LottieImportResult, type LottieValidation, type ProbedSlot, type SampledProperty, type SkottieFont } from '@motion-graphics-mcp/lottie';
 import { AssetSchema, SceneSchema, SLOT_PROPERTIES, type Asset, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
 import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { z } from 'zod';
@@ -109,6 +110,26 @@ function addImportedImages(project: Project, dir: string, images: ImportedImage[
     project.assets.push(asset);
     return asset;
   });
+}
+
+/**
+ * Font files passed to import_lottie whose family the file's text uses become font assets of the project
+ * (unless it has that family and weight already), so the text is drawn and placed with them.
+ */
+async function addSuppliedFonts(session: Session, project: Project, dir: string, json: unknown, files: string[], lottieFile: string): Promise<{ added: Asset[]; unused: string[] }> {
+  const families = new Set(matchFonts(json, []).map((u) => u.family.toLowerCase()));
+  const added: Asset[] = [];
+  const unused: string[] = [];
+  for (const file of files) {
+    const font = loadFont(file, 'supplied');
+    if (!families.has(font.family.toLowerCase())) {
+      unused.push(`${path.basename(file)} (${font.family})`);
+      continue;
+    }
+    const has = project.assets.some((x) => x.kind === 'font' && String(x.metadata.fontFamily ?? '').toLowerCase() === font.family.toLowerCase() && x.metadata.fontWeight === font.weight);
+    if (!has) added.push(await importAsset(session.workspace, dir, project, { source: file, origin: `${path.relative(session.workspace.primaryRoot, file)} (font for ${lottieFile})` }));
+  }
+  return { added, unused };
 }
 
 export function registerLottieTools(server: McpServer, session: Session): void {
@@ -232,7 +253,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'import_lottie',
     title: 'Import Lottie',
     description:
-      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again (Skottie gets the built-in fonts, the project\'s font assets and any files passed in fonts); the worst frame comes back as an image (engine | Skottie | difference).',
+      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, text (editable text layers: font, size, line height, alignment, text boxes, fill and stroke, and text that changes over time), blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text animators, text on a path, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Text needs its fonts: pass the font files in fonts and those the text uses become font assets; a family the project lacks keeps its name and is drawn with Poppins until the font is imported. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again (Skottie gets the built-in fonts, the project\'s font assets and any files passed in fonts); the worst frame comes back as an image (engine | Skottie | difference).',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
       project: z.string().optional().describe('Add the compositions to this existing project instead of creating one'),
@@ -264,16 +285,19 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       let project: Project;
       let result: LottieImportResult;
       let assets: Asset[];
+      let fontAssets: { added: Asset[]; unused: string[] } = { added: [], unused: [] };
       if (a.project) {
-        const out = await s.mutate(a.project, `import Lottie ${path.basename(file)}`, (p, d) => {
-          const r = importLottie(json, { name, taken: projectIds(p), loadFile });
+        const out = await s.mutate(a.project, `import Lottie ${path.basename(file)}`, async (p, d) => {
+          const supplied = await addSuppliedFonts(s, p, d, json, extraFonts, path.relative(s.workspace.primaryRoot, file));
+          const r = importLottie(json, { name, taken: projectIds(p), loadFile, fonts: createEngineContext(p, d).fonts });
           p.compositions.push(...r.compositions);
           if (a.addScene) p.scenes.push(SceneSchema.parse({ id: uniqueId(`${r.mainCompositionId}-scene`, projectIds(p)), name: r.compositions[0]!.name, compositionId: r.mainCompositionId }));
-          return { r, added: addImportedImages(p, d, r.images, path.relative(s.workspace.primaryRoot, file)) };
+          return { r, supplied, added: addImportedImages(p, d, r.images, path.relative(s.workspace.primaryRoot, file)) };
         });
         ({ dir, project } = out);
         result = out.result.r;
         assets = out.result.added;
+        fontAssets = out.result.supplied;
       } else {
         dir = s.workspace.resolve(a.dir ?? slugify(name));
         if (isProjectDir(dir)) throw new MgmError('CONFLICT', `A project already exists at ${dir}`, { hint: 'Pass project to add the animation to it, or choose another dir.' });
@@ -281,10 +305,19 @@ export function registerLottieTools(server: McpServer, session: Session): void {
         const draft = newProject({ name });
         draft.compositions = [];
         draft.scenes = [];
-        result = importLottie(json, { name, taken: projectIds(draft), loadFile });
+        const existed = fs.existsSync(dir);
+        ensureProjectDirs(dir);
+        try {
+          fontAssets = await addSuppliedFonts(s, draft, dir, json, extraFonts, path.relative(s.workspace.primaryRoot, file));
+          result = importLottie(json, { name, taken: projectIds(draft), loadFile, fonts: createEngineContext(draft, dir).fonts });
+        } catch (err) {
+          // Leave no half-made project behind (font files already copied in).
+          fs.rmSync(dir, { recursive: true, force: true });
+          if (existed) fs.mkdirSync(dir, { recursive: true });
+          throw err;
+        }
         draft.compositions.push(...result.compositions);
         draft.scenes.push(SceneSchema.parse({ id: uniqueId(`${result.mainCompositionId}-scene`, projectIds(draft)), name: result.compositions[0]!.name, compositionId: result.mainCompositionId }));
-        ensureProjectDirs(dir);
         assets = addImportedImages(draft, dir, result.images, path.relative(s.workspace.primaryRoot, file));
         project = saveProject(dir, draft, `import Lottie ${path.basename(file)}`);
         s.currentDir = dir;
@@ -295,14 +328,15 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       const warnings: string[] = [];
       for (const n of report.omitted) warnings.push(`Not imported (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
       for (const n of report.approximated) warnings.push(`Approximated (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
+      if (fontAssets.unused.length) warnings.push(`Not imported, no text in the file uses their family: ${fontAssets.unused.join(', ')}.`);
       let verification: unknown = null;
       const images: Array<{ data: Buffer; mime: 'image/png' }> = [];
       if (a.verify) {
         // Skottie draws the 0..255 colours of old Bodymovin files as white; compare with the colours lottie-web shows.
         const legacy = normalizeLegacyColors(json);
         const fonts = skottieFonts({ project, projectDir: dir, files: extraFonts });
+        // The import's own notes already name missing fonts; here only the list of what served each.
         const fontInfo = fontReport(json, fonts);
-        warnings.push(...fontInfo.warnings);
         const v = await compareWithSkottie({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: report.source.fps, frames: sampleFrames(report.source.frames, a.verifyFrames), fonts });
         const ver: Record<string, unknown> = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings, ...(fontInfo.fonts ? { fonts: fontInfo.fonts } : {}) };
         images.push({ data: v.worstImage, mime: 'image/png' });
@@ -336,6 +370,8 @@ export function registerLottieTools(server: McpServer, session: Session): void {
           layerCount: report.layerCount,
           source: { file, ...src },
           images: assets.map((x) => ({ id: x.id, path: x.path, width: x.width, height: x.height })),
+          ...(report.fonts.length ? { fonts: report.fonts } : {}),
+          ...(fontAssets.added.length ? { fontAssets: fontAssets.added.map((x) => ({ id: x.id, path: x.path, family: x.metadata.fontFamily, weight: x.metadata.fontWeight })) } : {}),
           omitted: report.omitted,
           approximated: report.approximated,
           sampled: importSampledSummary(report.sampled),
