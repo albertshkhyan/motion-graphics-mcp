@@ -41,7 +41,7 @@ describe('server with toolsets', () => {
   it('offers every tool by default, each tagged with its toolset', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(62);
+    expect(tools).toHaveLength(65);
     for (const t of tools) expect(TOOLSETS, t.name).toContain(t._meta?.[TOOLSET_META_KEY]);
     expect(client.getInstructions()).not.toMatch(/--toolsets/);
     await client.close();
@@ -53,7 +53,7 @@ describe('server with toolsets', () => {
     expect(new Set(tools.map((t) => t._meta?.[TOOLSET_META_KEY]))).toEqual(new Set(['project', 'render']));
     expect(tools.map((t) => t.name)).toContain('render_video');
     expect(tools.map((t) => t.name)).not.toContain('add_layer');
-    expect(client.getInstructions()).toMatch(/layer, animation, assets, qa, utilities groups are not available/);
+    expect(client.getInstructions()).toMatch(/layer, animation, assets, qa, lottie, utilities groups are not available/);
     // A disabled tool is not callable.
     const r = await client.callTool({ name: 'add_layer', arguments: {} });
     expect(r.isError).toBe(true);

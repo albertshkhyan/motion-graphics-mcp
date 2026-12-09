@@ -175,7 +175,9 @@ function resolveStroke(layer: Layer & { stroke: import('@motion-graphics-mcp/sce
   if (trimStart > 0 || trimEnd < 1) {
     const len = pathLength(d);
     const visible = Math.max(0, trimEnd - trimStart) * len;
-    out.dash = [Math.max(visible, 0.0001), len + 1];
+    // Fully trimmed: draw nothing (a near-zero dash would still show a round or square cap as a dot).
+    if (visible <= 0) return null;
+    out.dash = [visible, len + 1];
     out.dashOffset = -trimStart * len;
   }
   return out;
@@ -246,13 +248,19 @@ function unitStates(animators: TextAnimator[], unitKey: 'charIndex' | 'wordIndex
   return out;
 }
 
-function textNodes(state: EvalState, layer: TextLayer, time: number): RenderNode[] {
+export interface TextGlyphState {
+  glyph: LaidOutGlyph;
+  /** Animator transform, applied after translate(glyph.x, glyph.y). */
+  matrix: Matrix;
+  /** Combined char × word × line animator opacity. */
+  opacity: number;
+}
+
+/** Lay out a text layer and resolve its text animators at a time: one entry per visible-outline glyph. */
+export function textGlyphStates(fonts: FontRegistry, layer: TextLayer, time: number): { layout: ReturnType<typeof layoutText>; glyphs: TextGlyphState[] } {
   const fontSize = num(layer, 'text.fontSize', layer.text.fontSize, time);
   const letterSpacing = num(layer, 'text.letterSpacing', layer.text.letterSpacing, time);
-  const layout = layoutText(state.ctx.fonts, layer.text, { fontSize, letterSpacing });
-  if (layout.missingGlyphs.length) state.warnings.add(`Text layer "${layer.id}": font "${layer.text.fontFamily}" has no glyph for ${layout.missingGlyphs.map((c) => `"${c}" (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ')}; it renders as a box. Replace the character or import a font that covers it.`);
-  if (layout.substitutedFont) state.warnings.add(`Font "${layer.text.fontFamily}" is not registered; layer "${layer.id}" uses Poppins instead. Import the font with import_asset (kind font).`);
-  const fill = color(layer, 'fill', layer.fill, time);
+  const layout = layoutText(fonts, layer.text, { fontSize, letterSpacing });
   const glyphs = layout.glyphs.filter((g) => g.d.length > 0);
 
   // Combined per-glyph state across char/word/line animators.
@@ -282,17 +290,30 @@ function textNodes(state: EvalState, layer: TextLayer, time: number): RenderNode
     return c;
   };
 
+  return {
+    layout,
+    glyphs: glyphs.map((g) => {
+      const cs = charStates.get(g.charIndex)!;
+      const ws = wordStates.get(g.wordIndex)!;
+      const ls = lineStates.get(g.lineIndex)!;
+      let m = unitMatrix(cs, center('c', g));
+      m = multiply(unitMatrix(ws, center('w', g)), m);
+      m = multiply(unitMatrix(ls, center('l', g)), m);
+      return { glyph: g, matrix: m, opacity: cs.opacity * ws.opacity * ls.opacity };
+    }),
+  };
+}
+
+function textNodes(state: EvalState, layer: TextLayer, time: number): RenderNode[] {
+  const { layout, glyphs } = textGlyphStates(state.ctx.fonts, layer, time);
+  if (layout.missingGlyphs.length) state.warnings.add(`Text layer "${layer.id}": font "${layer.text.fontFamily}" has no glyph for ${layout.missingGlyphs.map((c) => `"${c}" (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')})`).join(', ')}; it renders as a box. Replace the character or import a font that covers it.`);
+  if (layout.substitutedFont) state.warnings.add(`Font "${layer.text.fontFamily}" is not registered; layer "${layer.id}" uses Poppins instead. Import the font with import_asset (kind font).`);
+  const fill = color(layer, 'fill', layer.fill, time);
+
   const nodes: RenderNode[] = [];
-  for (const g of glyphs) {
-    const cs = charStates.get(g.charIndex)!;
-    const ws = wordStates.get(g.wordIndex)!;
-    const ls = lineStates.get(g.lineIndex)!;
-    const opacity = cs.opacity * ws.opacity * ls.opacity;
+  for (const { glyph: g, matrix, opacity } of glyphs) {
     if (opacity <= 0.001) continue;
-    let m = translate(g.x, g.y);
-    m = multiply(unitMatrix(cs, center('c', g)), m);
-    m = multiply(unitMatrix(ws, center('w', g)), m);
-    m = multiply(unitMatrix(ls, center('l', g)), m);
+    const m = multiply(matrix, translate(g.x, g.y));
     // Glyph geometry is baked into layer space so gradients span the whole text block.
     const d = svgpath(g.d).matrix(m).round(2).toString();
     nodes.push({

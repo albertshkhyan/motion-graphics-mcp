@@ -1,9 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createLogger, Workspace, type Logger } from '@motion-graphics-mcp/core';
+import { registerPrompts } from './prompts.js';
 import { Session } from './session.js';
 import { parseToolsets, TOOLSETS, type Toolset } from './toolsets.js';
 import { registerAssetTools } from './tools/assets.js';
 import { registerLayerTools } from './tools/layers.js';
+import { registerLottieTools } from './tools/lottie.js';
 import { registerProjectTools } from './tools/project.js';
 import { registerQaTools } from './tools/qa.js';
 import { registerRenderTools } from './tools/render.js';
@@ -17,9 +19,9 @@ export const INSTRUCTIONS = `Local-first motion graphics engine. Workflow:
 2. Build: add_layer / apply_animation_preset (templates build whole scenes) / animate_text / create_particle_system / animate_character / morph_shape.
 3. Animate: animate_property (whole tracks), add_keyframe, set_easing (named, cubicBezier, spring, steps).
 4. Check cheaply before rendering: preview_scene (contact sheet image), validate_timeline, critique_animation.
-5. render_video (verified with ffprobe, returns a contact sheet). Long renders: wait=false + get_render_progress.
+5. render_video (verified with ffprobe, returns a contact sheet). Long renders: wait=false + get_render_progress. For apps and the web, export_lottie writes a Lottie file and checks it frame by frame against the engine.
 Every edit is saved as a revision (restore_project_revision undoes). Destructive tools need confirm: true. Paths must stay inside the authorized workspace.
-list_capabilities lists property paths, easings and renderer support; list_presets lists presets with parameter schemas.`;
+list_capabilities lists property paths, easings and renderer support; list_presets lists presets with parameter schemas. The prompts motion-design and lottie-export hold the full working guides.`;
 
 export interface ServerOptions {
   roots: string[];
@@ -34,7 +36,7 @@ export interface ServerOptions {
 export function serverInstructions(enabled: ReadonlySet<Toolset>): string {
   const disabled = TOOLSETS.filter((t) => !enabled.has(t));
   if (disabled.length === 0) return INSTRUCTIONS;
-  return `${INSTRUCTIONS}\nThis server was started with --toolsets ${[...enabled].join(',')}: tools of the ${disabled.join(', ')} group${disabled.length > 1 ? 's are' : ' is'} not available, including any named above.`;
+  return `${INSTRUCTIONS}\nThis server was started with --toolsets ${[...enabled].join(',')}: tools and prompts of the ${disabled.join(', ')} group${disabled.length > 1 ? 's are' : ' is'} not available, including any named above.`;
 }
 
 export function createServer(options: ServerOptions): { server: McpServer; session: Session } {
@@ -52,10 +54,13 @@ export function createServer(options: ServerOptions): { server: McpServer; sessi
   registerAssetTools(server, session);
   registerRenderTools(server, session);
   registerQaTools(server, session);
+  registerLottieTools(server, session);
   registerUtilityTools(server, session);
+  registerPrompts(server, session);
   return { server, session };
 }
 
+export { loadSkill, SKILLS_DIR, type Skill } from './prompts.js';
 export { Session } from './session.js';
 export { RenderJobManager } from './jobs.js';
 export { type ToolCatalogEntry } from './toolkit.js';

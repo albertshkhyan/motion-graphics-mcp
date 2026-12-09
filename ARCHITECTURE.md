@@ -6,14 +6,14 @@ This document explains how motion-graphics-mcp is built so contributors can find
            MCP client (Claude Code, Cursor, …)
                       │ stdio (JSON-RPC)
 ┌─────────────────────▼──────────────────────────────────────────────┐
-│ apps/mcp-server   62 tools · Zod input schemas · {ok,data,warnings,│
+│ apps/mcp-server   65 tools · Zod input schemas · {ok,data,warnings,│
 │                   error} envelope · session (open project, per-dir  │
 │                   lock) · render job queue · activity log           │
 └──────┬───────────────┬───────────────┬──────────────┬──────────────┘
        │ edit          │ render         │ QA           │ export
 ┌──────▼──────┐ ┌──────▼───────┐ ┌──────▼──────┐ ┌─────▼──────┐
 │ core        │ │ renderers    │ │ visual-qa   │ │ exporters  │
-│ operations  │ │  svg-raster  │ │ motion-     │ │            │
+│ operations  │ │  svg-raster  │ │ motion-     │ │ lottie     │
 │ store/hist. │ │ renderer-sdk │ │  design     │ │            │
 │ sandbox     │ └──────┬───────┘ └──────┬──────┘ └─────┬──────┘
 │ process     │        │                │              │
@@ -102,7 +102,7 @@ The tree is renderer-neutral. `bounds.ts` computes world bounding boxes from it,
 - gradients in user space;
 - filters for blur, shadow and glow;
 - luminance masks with colour matrices;
-- `mix-blend-mode`;
+- `mix-blend-mode` (on a matted layer it sits outside the mask, so the matted result blends with the backdrop, as in After Effects and Lottie);
 - data-URI images.
 
 It also culls offscreen nodes, which avoids a resvg panic on fully offscreen translucent groups. resvg rasterises the result. `renderVideo` pipelines frames:
@@ -115,6 +115,35 @@ It also culls offscreen nodes, which avoids a resvg panic on fully offscreen tra
 On cancel or timeout the FFmpeg process is killed and the partial output removed.
 
 A `png-sequence` may be written into an existing folder. The renderer replaces only the `frame_NNNNNN.png` files in it, and on failure deletes only the frames it wrote (plus the folder, if it created it and the folder is now empty). It never deletes a folder recursively.
+
+## Lottie export (`packages/lottie`)
+
+`exportLottie(project, dir, { target })` maps the SceneSpec onto Lottie (bodymovin 5.12, Lottie 1.0):
+
+- **Layers.** Shape and text layers become shape layers; all geometry is written as paths from the engine's own `shapeToPath` / `parsePath`, so start points and directions (which trim paths depend on) match. Text becomes glyph outlines.
+- **Containers.** Groups and a moving camera become precompositions. Precomps clip to their size, so they are 32768 px square and a root null layer shifts their content to the middle.
+- **Parenting.** Every layer used as a parent also gets a null layer carrying its transform, and children point at that null. Precomp transforms include the centring offset, and some players skip transforms of layers outside their time range; the null avoids both.
+- **Mattes.** A copy of the matte, flagged `td: 1`, is written directly above each layer it masks (`tt`, plus `tp` for Lottie 1.0 players).
+- **Animation.** `props.ts` turns each track into keyframes. A segment's easing is fitted with cubic-bezier pieces (`bezier-fit.ts`) within a per-property tolerance (`TOLERANCES`); every fitted segment is then evaluated the way players do and checked against the engine at each frame. Whatever fails, or has no Lottie equivalent, is sampled per frame and simplified: bounce, steps, clamped overshoot, loops, modifiers, motion paths, text animators, and colours (the engine blends in linear light, Lottie in sRGB).
+- **Morphs.** `paths.ts` uses the engine's `prepareMorph` pairing per keyframe segment, subdivides every keyframe of an `sh` property to the same vertex count (subdivision commutes with interpolation, so the shapes stay exact), and holds for a moment where one segment's vertex matching hands over to the next.
+- **Report.** The export report lists every omitted layer, effect or matte, every approximation and every sampled property. Nothing is dropped silently.
+
+Verification has two parts:
+
+- **Schema.** `validateLottie` checks the file against the official Lottie 1.0 JSON schema (`@lottie-animation-community/lottie-specs`). The bodymovin extensions players rely on (`v`, `td`, `bm`, `hasMask`, mask fields) are counted separately, not reported as warnings.
+- **Pixels.** `verifyLottie` renders frames with Skottie (`canvaskit-wasm`, Skia compiled to WebAssembly, loaded once per process with its console output captured, so it never reaches the MCP stdout channel). It compares them (`compareRgba`) with `svg-raster` renders of a copy of the project without the omitted features.
+
+The pixel comparison also checks the engine: it found that a fully trimmed stroke drew a round-cap dot, and that a blend mode on a matted layer had no effect. Both are fixed in the engine.
+
+## Agent skills and MCP prompts
+
+`skills/<name>/SKILL.md` holds the working guides (`motion-design`, `lottie-export`), with `name` and `description` in the front matter. Agent skill loaders read them directly. The server also offers each one as an MCP prompt (`apps/mcp-server/src/prompts.ts`):
+
+- The prompt's description is the skill's description.
+- Its text is the skill body, followed by a one-line request built from the prompt's optional arguments.
+- The files are read from `skills/` at the repository root at startup, so there is a single copy. If a file is missing, the prompt is left out and a warning is logged.
+- A prompt is offered only when the toolsets it relies on are on (`lottie-export` needs `lottie`).
+- `tests/unit/prompts.test.ts` checks that every `tool_name` a skill mentions in backticks is a real tool.
 
 ## Edits, history and concurrency
 

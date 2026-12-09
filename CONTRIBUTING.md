@@ -25,8 +25,10 @@ You need Node ≥ 22 and FFmpeg/FFprobe on `PATH`. The test suite encodes small 
 | `packages/visual-qa`, `packages/motion-design` | QA and critique |
 | `packages/presets` | Presets and templates (`npm run presets:previews` re-renders their previews) |
 | `packages/exporters` | Export formats and the platform compatibility matrix |
+| `packages/lottie` | Lottie export, schema validation and Skottie rendering. When you change the engine or the exporter, `tests/unit/lottie.test.ts` renders every example with Skottie and compares it with the engine. |
 | `apps/mcp-server` | MCP tools. Regenerate `docs/tools.md` with `node scripts/gen-tool-docs.mjs` after changing them. |
 | `apps/cli` | `mgm` |
+| `skills/` | Agent skills, also served as MCP prompts. When a tool is renamed or its behaviour changes, update the skills that describe it; `tests/unit/prompts.test.ts` fails if a skill names a tool that does not exist. |
 | `tests/` | vitest unit and integration tests (they import the built `dist/`) |
 
 ## Rules

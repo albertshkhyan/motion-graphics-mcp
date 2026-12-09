@@ -1,0 +1,162 @@
+/**
+ * The subset of the Lottie JSON format this package writes. Field names follow the Lottie
+ * specification (https://lottie.github.io/lottie-spec/). Times are in frames.
+ */
+
+/** One cubic bezier path: vertices with in/out tangents relative to their vertex. */
+export interface LottieBezier {
+  c: boolean;
+  v: number[][];
+  i: number[][];
+  o: number[][];
+}
+
+export interface EasingHandle {
+  x: number[];
+  y: number[];
+}
+
+export interface LottieKeyframe<V = number[]> {
+  t: number;
+  s: V;
+  /** 1 = hold the value until the next keyframe. */
+  h?: 1;
+  /** Ease out of this keyframe (first control point of the segment). */
+  o?: EasingHandle;
+  /** Ease into the next keyframe (second control point of the segment). */
+  i?: EasingHandle;
+}
+
+export interface StaticProperty<V> {
+  a: 0;
+  k: V;
+}
+
+export interface AnimatedProperty<V = number[]> {
+  a: 1;
+  k: Array<LottieKeyframe<V>>;
+}
+
+export type ScalarProperty = StaticProperty<number> | AnimatedProperty<number[]>;
+export type VectorProperty = StaticProperty<number[]> | AnimatedProperty<number[]>;
+export type ShapeProperty = StaticProperty<LottieBezier> | AnimatedProperty<LottieBezier[]>;
+
+export interface LottieTransform {
+  a: VectorProperty;
+  p: VectorProperty;
+  s: VectorProperty;
+  r: ScalarProperty;
+  o: ScalarProperty;
+}
+
+export type ShapeItem =
+  | { ty: 'gr'; nm?: string; it: ShapeItem[] }
+  | { ty: 'sh'; nm?: string; ks: ShapeProperty }
+  | { ty: 'fl'; nm?: string; c: VectorProperty; o: ScalarProperty; r: 1 | 2 }
+  | {
+      ty: 'st';
+      nm?: string;
+      c: VectorProperty;
+      o: ScalarProperty;
+      w: ScalarProperty;
+      lc: 1 | 2 | 3;
+      lj: 1 | 2 | 3;
+      ml: number;
+      d?: Array<{ n: 'd' | 'g' | 'o'; nm: string; v: ScalarProperty }>;
+    }
+  | ({ ty: 'gf'; nm?: string; o: ScalarProperty; r: 1 | 2 } & GradientFields)
+  | ({
+      ty: 'gs';
+      nm?: string;
+      o: ScalarProperty;
+      w: ScalarProperty;
+      lc: 1 | 2 | 3;
+      lj: 1 | 2 | 3;
+      ml: number;
+    } & GradientFields)
+  | { ty: 'tm'; nm?: string; s: ScalarProperty; e: ScalarProperty; o: ScalarProperty; m: 1 | 2 }
+  | ({ ty: 'tr'; nm?: string } & LottieTransform);
+
+export interface GradientFields {
+  s: VectorProperty;
+  e: VectorProperty;
+  /** 1 = linear, 2 = radial. */
+  t: 1 | 2;
+  g: { p: number; k: StaticProperty<number[]> };
+  h?: ScalarProperty;
+  a?: ScalarProperty;
+}
+
+export interface LottieMask {
+  nm: string;
+  mode: 'a' | 's' | 'i' | 'n';
+  inv: boolean;
+  pt: ShapeProperty;
+  o: ScalarProperty;
+  x: ScalarProperty;
+}
+
+interface LayerBase {
+  nm: string;
+  ind: number;
+  ip: number;
+  op: number;
+  ks: LottieTransform;
+  parent?: number;
+  /** Track matte mode applied to this layer (1 alpha, 2 inverted alpha, 3 luma, 4 inverted luma). */
+  tt?: 1 | 2 | 3 | 4;
+  /** Index of the matte layer (Lottie 1.0); the matte also sits directly above this layer. */
+  tp?: number;
+  /** 1 = this layer is a track matte and is not drawn by itself (lottie-web / Skottie convention). */
+  td?: 1;
+  /** Blend mode (outside Lottie 1.0, supported by lottie-web and Skottie). */
+  bm?: number;
+  hasMask?: boolean;
+  masksProperties?: LottieMask[];
+}
+
+export interface ShapeLayer extends LayerBase {
+  ty: 4;
+  shapes: ShapeItem[];
+}
+
+export interface NullLayer extends LayerBase {
+  ty: 3;
+}
+
+export interface PrecompLayer extends LayerBase {
+  ty: 0;
+  refId: string;
+  /** Start time of the precomposition, frames. */
+  st: number;
+  w: number;
+  h: number;
+  sr: number;
+}
+
+export type LottieLayer = ShapeLayer | NullLayer | PrecompLayer;
+
+export interface PrecompAsset {
+  id: string;
+  nm: string;
+  layers: LottieLayer[];
+}
+
+export interface LottieMarker {
+  tm: number;
+  cm: string;
+  dr: number;
+}
+
+export interface LottieAnimation {
+  v: string;
+  nm: string;
+  fr: number;
+  ip: number;
+  op: number;
+  w: number;
+  h: number;
+  assets: PrecompAsset[];
+  layers: LottieLayer[];
+  markers?: LottieMarker[];
+}

@@ -109,9 +109,9 @@ type Level = 'full' | 'partial' | 'none';
 const PLATFORM_MATRIX: Record<Platform, Partial<Record<Feature, { level: Level; note: string }>>> = {
   lottie: {
     shapes: { level: 'full', note: 'Shape layers.' },
-    text: { level: 'partial', note: 'Use glyphs-as-shapes; Lottie text layers depend on fonts on device.' },
-    'text-animators': { level: 'partial', note: 'Lottie text animators are poorly supported by lottie-react-native; bake to per-glyph shape layers.' },
-    images: { level: 'full', note: 'Image assets.' },
+    text: { level: 'partial', note: 'export_lottie writes glyph outlines, so no fonts are needed on device; animated font size or letter spacing is not exported.' },
+    'text-animators': { level: 'partial', note: 'export_lottie samples them into per-glyph transforms (Lottie text animators are poorly supported by lottie-react-native).' },
+    images: { level: 'full', note: 'Image assets (export_lottie does not write image layers yet).' },
     'svg-images': { level: 'partial', note: 'Convert SVG assets to shape layers.' },
     'video-layers': { level: 'none', note: 'Lottie has no video layers.' },
     gradients: { level: 'full', note: 'Gradient fills/strokes.' },
@@ -127,11 +127,11 @@ const PLATFORM_MATRIX: Record<Platform, Partial<Record<Feature, { level: Level; 
     glow: { level: 'none', note: 'No glow effect in Lottie.' },
     'motion-blur': { level: 'none', note: 'Not supported by mobile players.' },
     particles: { level: 'none', note: 'No particle system; bake to video/sprite sheet.' },
-    'nested-compositions': { level: 'full', note: 'Precomps.' },
-    'camera-2d': { level: 'partial', note: 'Bake into a parent null transform.' },
+    'nested-compositions': { level: 'full', note: 'Precomps (export_lottie does not write nested compositions yet).' },
+    'camera-2d': { level: 'partial', note: 'export_lottie wraps the scene in a precomp that carries the camera transform.' },
     transitions: { level: 'partial', note: 'Bake into layer animation.' },
     'sprite-sheets': { level: 'partial', note: 'Image sequence layers increase file size.' },
-    'procedural-modifiers': { level: 'partial', note: 'Bake expressions to keyframes.' },
+    'procedural-modifiers': { level: 'partial', note: 'export_lottie samples them into keyframes.' },
     audio: { level: 'none', note: 'Lottie has no audio.' },
     transparency: { level: 'full', note: '' },
   },
@@ -223,7 +223,7 @@ const PLATFORM_MATRIX: Record<Platform, Partial<Record<Feature, { level: Level; 
 
 /** Exporters that exist today for each platform (code generation is phase 4). */
 const PLATFORM_EXPORTER: Record<Platform, { available: boolean; via: string }> = {
-  lottie: { available: false, via: 'Lottie JSON exporter is planned for phase 4. Use the timing-spec export or render webm/mov with alpha meanwhile.' },
+  lottie: { available: true, via: 'export_lottie: one composition to Lottie JSON, checked against the Lottie schema and compared frame by frame with Skottie. Images, video, particles, nested compositions, effects and motion blur are not exported yet (reported per layer).' },
   'react-native-reanimated': { available: false, via: 'Code generation is planned for phase 4. The timing-spec export already provides Reanimated withTiming/withSpring calls per segment.' },
   'react-native-skia': { available: false, via: 'Code generation is planned for phase 4. Use timing-spec + exported SVG path data.' },
   css: { available: false, via: 'CSS keyframe generation is planned for phase 4. timing-spec includes CSS timing functions.' },

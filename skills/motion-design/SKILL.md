@@ -55,6 +55,7 @@ description: Use when creating, editing, reviewing or rendering motion graphics 
 - **Logo reveal:** use `generate_procedural_asset` (`gradient-mesh`) and add it as an image at index 0, then apply the `logo-reveal` template. A marker at the hit frame helps audio sync later.
 - **Morphing:** `morph_shape` with built-in names (`circle`, `square`, `star`, `heart`, `triangle`, `hexagon`, `blob`, `drop`) or SVG paths centred on 0,0. Use a spring easing for organic settle, and animate `fill` alongside it.
 - **Mobile UI:** the `ui-bottom-nav-notch` template. Use `get_export_compatibility` to tell the user what can become Reanimated/Skia code and what should stay video.
+- **Lottie for apps and the web:** follow the `lottie-export` skill (also the `lottie-export` prompt). Design for it from the start: vector layers only, a transparent background, cubic easings.
 - **Character:** `animate_character` with `create`, then `wave`, `blink`, `idle` and `happy`. To appear from a device, use the `character-emerge-from-phone` template.
 - **Music sync:** `import_asset` the track, then `synchronize_audio` (beat markers, `mode: "pulse"` or `"align-keyframes"`).
 
@@ -66,6 +67,7 @@ description: Use when creating, editing, reviewing or rendering motion graphics 
 
 ## Things not to promise
 
-- 3D, shaders, Lottie export and generated React Native code are not available yet (see `list_renderers` → `planned`).
+- 3D, shaders and generated React Native code are not available yet (see `list_renderers` → `planned`).
+- Lottie export (`export_lottie`) covers vector content only: image and video layers, particles, nested compositions, effects (blur, shadow, glow) and motion blur are left out and listed in its report. Tell the user what was left out; don't call the Lottie identical to the video when the report lists omissions.
 - Procedural assets are algorithmic. Don't describe them as AI-generated images.
 - A cinematic scene usually cannot become interactive app code. Use `get_export_compatibility` to explain what can.

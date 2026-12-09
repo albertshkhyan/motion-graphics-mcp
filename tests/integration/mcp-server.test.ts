@@ -145,6 +145,32 @@ describe('MCP server over stdio', () => {
     expect(rn.exporterAvailable).toBe(false);
   });
 
+  it('exports Lottie, validates it, previews it with Skottie and matches the engine', async () => {
+    const lottie = await call('export_lottie', { target: 'sequence', verifyFrames: 4 });
+    expect(lottie.ok, JSON.stringify(lottie.error)).toBe(true);
+    expect(fs.existsSync(lottie.data.file)).toBe(true);
+    expect(lottie.data.validation.valid).toBe(true);
+    expect(lottie.data.validation.warningCount).toBe(0);
+    expect(lottie.data.verification.passed).toBe(true);
+    expect(lottie.images).toBe(1);
+    // A second export to the same file needs overwrite.
+    expect((await call('export_lottie', { target: 'sequence', verify: false })).error?.code).toBe('CONFIRMATION_REQUIRED');
+
+    const checked = await call('validate_lottie', { file: lottie.data.file });
+    expect(checked.data.validation.valid).toBe(true);
+    expect(checked.data.player).toMatchObject({ loads: true, width: 320, height: 180, fps: 24 });
+
+    const preview = await call('preview_lottie', { file: lottie.data.file, count: 3 });
+    expect(preview.ok).toBe(true);
+    expect(preview.data.frames).toHaveLength(3);
+    expect(preview.images).toBe(1);
+
+    expect((await call('validate_lottie', { file: '/etc/hosts' })).error?.code).toBe('PATH_OUTSIDE_WORKSPACE');
+    const notJson = path.join(ws, 'not-lottie.json');
+    fs.writeFileSync(notJson, '{ nope');
+    expect((await call('validate_lottie', { file: notJson })).error?.code).toBe('INVALID_INPUT');
+  });
+
   it('never writes logs to stdout (MCP channel stays clean) and logs to stderr', () => {
     expect(stderr).toMatch(/"msg":"ready"/);
   });

@@ -11,7 +11,7 @@ A working MCP server that accepts instructions, creates an editable scene, rende
 | Scene format | Versioned SceneSpec (Zod → TypeScript types + JSON Schema), validated on every load/save |
 | Engine | Shapes, text with per-unit animators, images and sprite sheets, partial video, nested comps, particles, groups, parenting, mattes, effects, blend modes, camera, motion blur, morphing, motion paths, trim paths, scene transitions, audio |
 | Renderer | `svg-raster`: resvg + FFmpeg; mp4, webm (alpha), mov ProRes 4444 (alpha), gif, png-sequence, png, svg |
-| MCP tools | 62 tools across project, scene, layer, animation, assets, render, QA and utilities |
+| MCP tools | 65 tools across project, scene, layer, animation, assets, render, QA, Lottie and utilities |
 | Non-destructive editing | Revision history, restore as a new revision, confirmation for destructive tools |
 | QA | Validation, motion analysis, clipping, frame comparison, contact sheets, scored reports, ffprobe verification of every render |
 | Motion design | Principle knowledge base and measurement-based critique with fix suggestions |
@@ -26,7 +26,7 @@ A working MCP server that accepts instructions, creates an editable scene, rende
 | --- | --- |
 | 2 | Studio dashboard |
 | 3 | 3D and the other renderer adapters |
-| 4 | Lottie and React Native code exporters; motion-design intelligence beyond rule-based critique |
+| 4 | React Native code exporters (Lottie export has landed early); motion-design intelligence beyond rule-based critique |
 
 See [ROADMAP.md](../ROADMAP.md).
 

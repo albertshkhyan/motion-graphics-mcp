@@ -1,6 +1,6 @@
 # Tool reference
 
-Generated from the server (62 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
+Generated from the server (65 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
 
 ## Project, scenes & compositions
 
@@ -750,6 +750,48 @@ Run all QA checks (timeline, assets, clipping, motion analysis, critique), rende
 | `project`? | string | Project directory (or its project.mgm.json). Defaults to the open project. |
 | `target`? | string (default `"sequence"`) | "sequence" (all scenes with transitions) or a composition id |
 | `renderedFile`? | string | Verify this rendered video too |
+
+## undefined
+
+Toolset `lottie` (see `--toolsets` in the README).
+
+### `export_lottie`
+
+Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-web, lottie-ios/android, lottie-react-native and Skottie. Exports shapes, paths and morphs, fills, strokes, gradients, trim paths, dashes, transforms and parenting, groups (with clip and opacity), track mattes (alpha/luma, inverted), blend modes, text as glyph outlines (text animators included), camera, motion paths, loops and modifiers. Easings become cubic-bezier keyframes within a measured tolerance; what has no Lottie equivalent (springs that need too many pieces, bounce, colour blending, loops) is sampled per frame. Images, video, particles, nested compositions, effects (blur, shadow, glow) and motion blur are not exported: the report lists every omission per layer. The file is checked against the official Lottie schema, and with verify (default) frames are rendered with Skottie and compared with the engine; the worst frame comes back as an image (reference | Lottie | difference).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `project`? | string | Project directory (or its project.mgm.json). Defaults to the open project. |
+| `target`? | string (default `"sequence"`) | Composition id, or "sequence" when the project has a single scene |
+| `output`? | string | Output .json path inside the workspace (default <project>/exports/<target>-r<revision>.json) |
+| `overwrite`? | boolean | Required to replace an existing file |
+| `verify`? | boolean (default `true`) | Render frames with Skottie and compare them with the engine |
+| `verifyFrames`? | integer (default `8`) | Frames compared, spread evenly over the animation |
+| `pretty`? | boolean (default `false`) | Indent the JSON (larger file) |
+
+### `validate_lottie`
+
+Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, and size, frame rate and duration. Works on any Lottie file in the workspace, not only exported ones.
+
+_read-only_
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `file` | string | Path to a Lottie .json file inside the workspace |
+
+### `preview_lottie`
+
+Render frames of a Lottie JSON file with Skottie (Skia's Lottie player) and return them as one contact-sheet image, so you can see what a Lottie file actually shows. Transparent areas appear as a checkerboard. Works on any Lottie file in the workspace.
+
+_read-only_
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `file` | string | Path to a Lottie .json file inside the workspace |
+| `frames`? | array | Frame numbers to render (default: evenly spaced) |
+| `count`? | integer (default `6`) | Number of evenly spaced frames when frames is not given |
+| `thumbWidth`? | integer (default `360`) |  |
+| `columns`? | integer (default `3`) |  |
 
 ## Utilities & capabilities
 

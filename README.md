@@ -2,8 +2,9 @@
 
 A local-first [Model Context Protocol](https://modelcontextprotocol.io) server that lets AI agents **create, edit, preview, validate and render motion graphics**. Clients include Claude Code, Cursor and any MCP client.
 
-- **Editable source.** Scenes are an open, versioned JSON format (*SceneSpec*). Agents edit layers, keyframes, easings and presets through 62 validated tools, and humans can read and diff the same file.
+- **Editable source.** Scenes are an open, versioned JSON format (*SceneSpec*). Agents edit layers, keyframes, easings and presets through 65 validated tools, and humans can read and diff the same file.
 - **Real output, verified.** Renders are real MP4 / WebM (alpha) / MOV ProRes 4444 (alpha) / GIF / PNG-sequence files. Every render is checked with ffprobe and returns a contact-sheet image.
+- **Lottie for apps and the web.** `export_lottie` writes Lottie JSON, checks it against the official Lottie schema and compares it frame by frame with Skottie, Skia's Lottie player.
 - **Local and deterministic.** No browser, no cloud, no API keys. The same file always renders the same pixels.
 - **Undoable.** Every edit is saved as a revision, and destructive tools require explicit confirmation.
 - **Visual QA built in.** Timeline validation, motion analysis, clipping detection, frame comparison, and a motion-design critique grounded in measurements.
@@ -91,7 +92,7 @@ Use the same command and arguments. Server options:
 
 ### Toolsets
 
-Clients put every tool's name, description and input schema into the model's context: about 17k tokens for all 62 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
+Clients put every tool's name, description and input schema into the model's context: about 18k tokens for all 65 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
 
 | Toolset | Tools | Approx. tokens | Contents |
 | --- | --- | --- | --- |
@@ -101,9 +102,23 @@ Clients put every tool's name, description and input schema into the model's con
 | `assets` | 4 | 800 | Import, list, procedural generation, licences |
 | `render` | 7 | 1,700 | Preview, render, progress, contact sheets, export |
 | `qa` | 10 | 1,800 | Single-frame render and capture, comparison, validation, motion analysis, critique, reports |
+| `lottie` | 3 | 900 | Lottie export with schema check and Skottie comparison, validation, preview |
 | `utilities` | 8 | 1,000 | Renderers, capabilities, presets, dependencies, compatibility |
 
 For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.
+
+### Skills and prompts
+
+Two working guides ship with the server. Each one is both an agent skill and an MCP prompt:
+
+| Guide | Covers |
+| --- | --- |
+| [motion-design](skills/motion-design/SKILL.md) | The build, preview, critique and render loop; coordinates; timing and easing; recipes |
+| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, `export_lottie` and how to read its report and verification, checking Lottie files from other tools |
+
+- **As skills:** copy or symlink the folders into `.claude/skills/` (project) or `~/.claude/skills/` (all projects) for Claude Code, or into your agent's skills folder.
+- **As prompts:** clients that support MCP prompts list them as `motion-design` (optional `brief`) and `lottie-export` (optional `project` and `target`). In Claude Code they are the slash commands `/mcp__motion-graphics__motion-design` and `/mcp__motion-graphics__lottie-export`. The prompts read the same `SKILL.md` files, so the two never drift apart.
+- **Toolsets:** `lottie-export` is offered only when the `lottie` toolset is on.
 
 ## What an agent does with it
 
@@ -118,7 +133,7 @@ Typical tool sequence:
 5. `critique_animation` / `validate_timeline`, then fixes such as `set_easing` or `update_layer`.
 6. `render_video` (`format: "mp4"`) returns the file path, the ffprobe verification and a preview image.
 
-All 62 tools, with their parameters, are listed in **[docs/tools.md](docs/tools.md)** (generated from the server):
+All 65 tools, with their parameters, are listed in **[docs/tools.md](docs/tools.md)** (generated from the server):
 
 | Group | Tools |
 | --- | --- |
@@ -128,6 +143,7 @@ All 62 tools, with their parameters, are listed in **[docs/tools.md](docs/tools.
 | Animation | `add_keyframe`, `update_keyframe`, `remove_keyframe`, `set_easing`, `animate_property`, `create_motion_path`, `morph_shape`, `apply_animation_preset`, `create_particle_system`, `animate_character`, `animate_text`, `synchronize_audio` |
 | Assets | `import_asset`, `list_assets`, `generate_procedural_asset`, `update_asset_license` |
 | Preview / render | `preview_scene`, `render_frame`, `render_frame_range`, `render_video`, `get_render_progress`, `cancel_render`, `generate_contact_sheet`, `export_project` |
+| Lottie | `export_lottie`, `validate_lottie`, `preview_lottie` |
 | QA | `capture_frame`, `compare_frames`, `inspect_animation`, `detect_clipping`, `detect_missing_assets`, `validate_timeline`, `analyze_motion`, `critique_animation`, `generate_qa_report` |
 | Utilities | `list_renderers`, `get_renderer_status`, `list_capabilities`, `list_presets`, `check_dependencies`, `get_export_compatibility`, `check_render_compatibility`, `list_motion_principles` |
 
@@ -197,8 +213,33 @@ A rigged vector character with the actions blink, wave, idle, jump, look, emerge
 
 `get_export_compatibility` reports, per feature, what Lottie, Reanimated, Skia and CSS can reproduce.
 
+- `export_lottie` writes one composition as Lottie JSON (bodymovin 5.12, Lottie 1.0) for lottie-web, lottie-ios, lottie-android, lottie-react-native and Skottie. See [Lottie export](#lottie-export).
 - The `timing-spec` export maps every easing to CSS and Reanimated, with the **measured** curve error.
-- Platform code exporters are **not implemented yet** (Phase 4). The report says so rather than pretending.
+- Reanimated, Skia and CSS code exporters are **not implemented yet** (Phase 4). The report says so rather than pretending.
+
+### Lottie export
+
+`export_lottie` converts a composition, and reports what it could not convert:
+
+| Exported | How |
+| --- | --- |
+| Shapes, paths, fills, strokes, dashes, linear and radial gradients | Shape layers; rects, ellipses, polygons and stars become paths with the engine's exact geometry |
+| Shape morphs | The engine's own vertex matching, written as path keyframes |
+| Trim paths | Trim modifier; the trimmed stroke gets its own group so the fill stays whole |
+| Transforms, parenting, in/out points | Layer transforms; every parent becomes a null layer |
+| Groups, group clip and opacity | Precompositions, with a mask for the clip |
+| Track mattes (alpha, luma, inverted) and blend modes | `tt`/`td` mattes placed directly above their target |
+| Text and text animators | Glyph outlines (no fonts needed on device); animators become per-glyph transforms |
+| Camera, motion paths, loops, wiggle/oscillate | Camera precomp; the rest sampled per frame |
+| Easings | Cubic-bezier keyframes fitted within a set tolerance; springs, elastic and back easings take a few pieces; bounce and colour blending are sampled per frame |
+
+**Not exported yet** (listed per layer in the report): image and video layers, particles, nested compositions, effects (blur, drop shadow, glow), motion blur and audio. A project whose sequence has several scenes is exported one composition at a time.
+
+**Verified.** The file is validated against the official Lottie JSON schema ([lottie-specs](https://github.com/lottie/lottie-specs-js)). With `verify` (the default), sampled frames are rendered with Skottie ([canvaskit-wasm](https://www.npmjs.com/package/canvaskit-wasm), in-process, no browser) and compared with the engine's render of the same composition without the omitted features; the worst frame comes back as an image (reference | Lottie | difference). On the sampled frames of the five examples, the largest difference is below 0.01% of pixels.
+
+`validate_lottie` and `preview_lottie` work on any Lottie JSON file in the workspace, including files from other tools.
+
+The [lottie-export skill](skills/lottie-export/SKILL.md) tells an agent how to design for Lottie, keep files small, and read the report.
 
 ## CLI
 
@@ -233,13 +274,14 @@ node scripts/gen-tool-docs.mjs
 | [ROADMAP.md](ROADMAP.md) | Later phases |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [SECURITY.md](SECURITY.md) | Security model |
-| [skills/motion-design/SKILL.md](skills/motion-design/SKILL.md) | An agent skill for using this server well |
+| [skills/](skills) | Agent skills, also served as MCP prompts: `motion-design` and `lottie-export` |
 
 ## Known limitations
 
 - **2D only.** 3D (Blender), shader effects and Motion Canvas / Remotion adapters are planned (see [ADR 0002](docs/adr/0002-renderer-strategy.md)) and are listed as such by `list_renderers`.
 - **Video layers are slow.** FFmpeg extracts one frame per output frame, and the clip's own audio is not mixed.
-- **No Lottie or React Native code export yet.** Only compatibility reports and timing specs are available.
+- **Lottie export covers vector content.** Images, video, particles, nested compositions, effects and motion blur are reported, not exported. dotLottie (`.lottie`) is not supported yet.
+- **No React Native or CSS code export yet.** Compatibility reports and timing specs are available.
 - **Text needs the right font.** Text renders as glyph outlines, and characters missing from the font render as boxes. They are reported as warnings; import a font that covers them.
 - **No studio UI yet.** That comes in Phase 2; the activity log (`.mgm/activity.jsonl`) and revision history are already written for it.
 
