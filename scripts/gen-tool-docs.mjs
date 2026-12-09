@@ -8,27 +8,26 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { registeredTools } = await import(path.join(root, 'apps/mcp-server/dist/toolkit.js'));
+const { TOOLSETS, TOOLSET_META_KEY } = await import(path.join(root, 'apps/mcp-server/dist/toolsets.js'));
 const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'mgm-docs-'));
 const client = new Client({ name: 'gen-tool-docs', version: '0' });
-await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(root, 'apps/mcp-server/dist/index.js'), '--root', ws], stderr: 'ignore' }));
+// Every toolset, whatever MGM_TOOLSETS says in this shell.
+await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(root, 'apps/mcp-server/dist/index.js'), '--root', ws, '--toolsets', 'all'], stderr: 'ignore' }));
 const { tools } = await client.listTools();
 await client.close();
 fs.rmSync(ws, { recursive: true, force: true });
 
-// registeredTools in this process is empty (the server ran in a child); recover categories from module order.
-const { createServer } = await import(path.join(root, 'apps/mcp-server/dist/server.js'));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mgm-docs-'));
-createServer({ roots: [tmp], logger: { debug() {}, info() {}, warn() {}, error() {}, child() { return this; } } });
-fs.rmSync(tmp, { recursive: true, force: true });
-const category = new Map(registeredTools.map((t) => [t.name, t.category]));
+// Each tool reports its group (toolset) in _meta.
+const category = new Map(tools.map((t) => [t.name, t._meta?.[TOOLSET_META_KEY]]));
+const uncategorised = tools.filter((t) => !TOOLSETS.includes(category.get(t.name))).map((t) => t.name);
+if (uncategorised.length) throw new Error(`Tools without a known toolset: ${uncategorised.join(', ')}`);
 
-const order = ['project', 'layer', 'animation', 'assets', 'render', 'qa', 'utilities'];
+const order = TOOLSETS;
 const titles = { project: 'Project, scenes & compositions', layer: 'Layers', animation: 'Animation', assets: 'Assets', render: 'Preview, render & export', qa: 'Visual QA', utilities: 'Utilities & capabilities' };
 const out = ['# Tool reference', '', `Generated from the server (${tools.length} tools) by \`node scripts/gen-tool-docs.mjs\`. Every tool returns the envelope \`{ ok, data?, warnings?, error?: { code, message, hint?, details? } }\` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.`, ''];
 for (const cat of order) {
   const list = tools.filter((t) => category.get(t.name) === cat);
-  out.push(`## ${titles[cat]}`, '');
+  out.push(`## ${titles[cat]}`, '', `Toolset \`${cat}\` (see \`--toolsets\` in the README).`, '');
   for (const t of list) {
     const props = Object.entries(t.inputSchema.properties ?? {});
     const req = new Set(t.inputSchema.required ?? []);

@@ -12,6 +12,7 @@ import {
   isProjectDir,
   listHistory,
   loadProject,
+  loadProjectDetailed,
   MgmError,
   newProject,
   readRevision,
@@ -23,7 +24,7 @@ import {
   updateScene,
   META_DIR,
 } from '@motion-graphics-mcp/core';
-import { EasingSchema, PaintSchema, sequenceDuration, TRANSITION_TYPES, walkLayers, type Project } from '@motion-graphics-mcp/scene-schema';
+import { EasingSchema, PaintSchema, SCENE_SPEC_VERSION, sequenceDuration, TRANSITION_TYPES, walkLayers, type Project } from '@motion-graphics-mcp/scene-schema';
 import { z } from 'zod';
 import type { Session } from '../session.js';
 import { compositionArg, confirmArg, defineTool, projectArg, READ_ONLY, REMOVES, WRITES, type ToolSpec } from '../toolkit.js';
@@ -119,9 +120,12 @@ export function registerProjectTools(server: McpServer, session: Session): void 
     annotations: READ_ONLY,
     handler: async (a, s) => {
       const dir = s.projectDir(a.project);
-      const project = loadProject(dir);
+      const { project, migratedFrom, migrations } = loadProjectDetailed(dir);
       s.currentDir = dir;
-      return { data: projectOverview(dir, project), summary: `Opened ${project.name} (revision ${project.revision})`, projectDir: dir };
+      const warnings = migratedFrom
+        ? [`Upgraded from SceneSpec ${migratedFrom} to ${SCENE_SPEC_VERSION} in memory (${migrations.join('; ')}). The next edit saves the file in the new version; older tools will not open it, and earlier revisions stay restorable from history.`]
+        : [];
+      return { data: projectOverview(dir, project), warnings, summary: `Opened ${project.name} (revision ${project.revision})`, projectDir: dir };
     },
   });
 

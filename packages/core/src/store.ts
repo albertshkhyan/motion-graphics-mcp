@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseProject, SCENE_SPEC_VERSION, type Project } from '@motion-graphics-mcp/scene-schema';
+import { migrateProject, parseProject, SCENE_SPEC_VERSION, type Project } from '@motion-graphics-mcp/scene-schema';
 import { MgmError } from './errors.js';
 
 export const PROJECT_FILE = 'project.mgm.json';
@@ -22,8 +22,24 @@ export function isProjectDir(dir: string): boolean {
   return fs.existsSync(projectFile(dir));
 }
 
+export interface LoadedProject {
+  project: Project;
+  /** The file's SceneSpec version when it was upgraded on load, otherwise null. */
+  migratedFrom: string | null;
+  /** Upgrade steps applied on load (empty when the file was current). */
+  migrations: string[];
+}
+
 /** Read, migrate and validate a project from disk. */
 export function loadProject(dir: string): Project {
+  return loadProjectDetailed(dir).project;
+}
+
+/**
+ * Like loadProject, and also reports whether the file was upgraded from an older SceneSpec version.
+ * The upgrade happens in memory; the file is rewritten in the current version on the next save.
+ */
+export function loadProjectDetailed(dir: string): LoadedProject {
   const file = projectFile(dir);
   if (!fs.existsSync(file)) {
     throw new MgmError('NOT_FOUND', `No ${PROJECT_FILE} in ${dir}`, { hint: 'Call create_project first, or pass the directory that contains project.mgm.json.' });
@@ -34,23 +50,24 @@ export function loadProject(dir: string): Project {
   } catch (err) {
     throw new MgmError('INVALID_INPUT', `${file} is not valid JSON`, { cause: err, hint: 'Restore a previous revision with restore_project_revision.' });
   }
-  const migrated = migrate(raw);
-  const parsed = parseProject(migrated);
+  const { value, from, applied } = migrateOrThrow(raw, file);
+  const parsed = parseProject(value);
   if (!parsed.ok) {
     throw new MgmError('INVALID_INPUT', `${file} does not match SceneSpec ${SCENE_SPEC_VERSION}`, { details: parsed.issues.slice(0, 30) });
   }
-  return parsed.project;
+  return { project: parsed.project, migratedFrom: from, migrations: applied };
 }
 
-/** Schema migrations live here. v1.0.0 is the first public version. */
-function migrate(raw: unknown): unknown {
-  if (raw && typeof raw === 'object' && 'specVersion' in raw) {
-    const v = (raw as { specVersion: unknown }).specVersion;
-    if (v !== SCENE_SPEC_VERSION) {
-      throw new MgmError('UNSUPPORTED_FEATURE', `SceneSpec version ${String(v)} is not supported (expected ${SCENE_SPEC_VERSION})`);
-    }
+/** Upgrade a raw document to the current SceneSpec version, or throw an actionable error. */
+function migrateOrThrow(raw: unknown, source: string): { value: unknown; from: string | null; applied: string[] } {
+  const result = migrateProject(raw);
+  if (!result.ok) {
+    throw new MgmError('UNSUPPORTED_FEATURE', `${source}: ${result.message}`, {
+      hint: result.reason === 'newer' ? 'Update motion-graphics-mcp to open this project.' : `Supported: SceneSpec ${SCENE_SPEC_VERSION} and the versions it can upgrade from.`,
+      details: { specVersion: result.version, supported: SCENE_SPEC_VERSION },
+    });
   }
-  return raw;
+  return result;
 }
 
 function atomicWrite(file: string, data: string): void {
@@ -122,7 +139,8 @@ export function readRevision(dir: string, revision: number): Project {
   const file = path.join(dir, META_DIR, 'history', `r${String(revision).padStart(6, '0')}.json`);
   if (!fs.existsSync(file)) throw new MgmError('NOT_FOUND', `Revision ${revision} not found`, { hint: 'Use get_project_status to list available revisions.' });
   const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { project: unknown };
-  const parsed = parseProject(data.project);
+  // History snapshots keep the SceneSpec version they were saved with, so old revisions are upgraded too.
+  const parsed = parseProject(migrateOrThrow(data.project, `Revision ${revision}`).value);
   if (!parsed.ok) throw new MgmError('INVALID_INPUT', `Revision ${revision} is corrupted`, { details: parsed.issues });
   return parsed.project;
 }

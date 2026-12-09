@@ -3,19 +3,26 @@ import path from 'node:path';
 import { appendActivity, isProjectDir, loadProject, MgmError, PROJECT_FILE, saveProject, type Logger, type Workspace } from '@motion-graphics-mcp/core';
 import type { Project } from '@motion-graphics-mcp/scene-schema';
 import { RenderJobManager } from './jobs.js';
+import type { ToolCatalogEntry } from './toolkit.js';
+import { TOOLSETS, type Toolset } from './toolsets.js';
 
 /** Server-wide state: authorized workspace, the currently open project and render jobs. */
 export class Session {
   currentDir: string | null = null;
   readonly jobs: RenderJobManager;
+  /** Tool groups this server offers (--toolsets). */
+  readonly toolsets: ReadonlySet<Toolset>;
+  /** Tools registered on this server, in registration order. */
+  readonly toolCatalog: ToolCatalogEntry[] = [];
   private locks = new Map<string, Promise<unknown>>();
 
   constructor(
     readonly workspace: Workspace,
     readonly logger: Logger,
-    readonly options: { renderTimeoutMs: number; maxConcurrentRenders: number },
+    readonly options: { renderTimeoutMs: number; maxConcurrentRenders: number; toolsets?: ReadonlySet<Toolset> },
   ) {
     this.jobs = new RenderJobManager(logger, options.maxConcurrentRenders);
+    this.toolsets = options.toolsets ?? new Set(TOOLSETS);
   }
 
   /** Resolve a project directory from an explicit path (dir or project.mgm.json) or the open project. */

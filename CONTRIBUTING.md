@@ -11,13 +11,13 @@ npm test
 node apps/cli/dist/index.js doctor
 ```
 
-You need Node ≥ 20 and FFmpeg/FFprobe on `PATH`. The test suite encodes small videos and decodes audio.
+You need Node ≥ 22 and FFmpeg/FFprobe on `PATH`. The test suite encodes small videos and decodes audio.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `packages/scene-schema` | SceneSpec (Zod). Changing the format means bumping `SCENE_SPEC_VERSION` and adding a migration in `core/store.ts`. |
+| `packages/scene-schema` | SceneSpec (Zod). Changing the format needs a migration: see [Changing the SceneSpec](#changing-the-scenespec). |
 | `packages/timeline` | Pure maths: easing, colour, noise, tracks |
 | `packages/core` | Sandbox, subprocess, store and history, edit operations |
 | `packages/animation-engine` | Evaluation into a render tree |
@@ -47,10 +47,21 @@ Use `defineTool` in `apps/mcp-server/src/toolkit.ts`. Give each tool:
 
 1. a clear description written for an agent;
 2. a Zod input shape with `.describe()` on non-obvious fields;
-3. annotations, `readOnlyHint` or `destructiveHint` (destructive tools must require `confirm: true`);
-4. a handler returning `{ data, warnings?, images?, summary? }`.
+3. a toolset (the `category` argument), so `--toolsets` can switch it off;
+4. annotations: `READ_ONLY`, `WRITES` or `REMOVES` from `toolkit.ts` (removal tools should also require `confirm: true`);
+5. a handler returning `{ data, warnings?, images?, summary? }`.
 
-Then add it to the integration test.
+Then add it to the integration test and regenerate `docs/tools.md` (CI fails when it is out of date).
+
+## Changing the SceneSpec
+
+Projects on disk must keep opening after the format changes:
+
+1. Bump `SCENE_SPEC_VERSION` in `packages/scene-schema/src/project.ts`.
+2. Append a step to `MIGRATIONS` in `packages/scene-schema/src/migrations.ts` that upgrades a document from the previous version. It receives a copy of the raw JSON and returns the upgraded JSON.
+3. Add a test that loads a project file of the previous version and checks the result.
+
+`loadProject` and `readRevision` run every document through the chain, so old revisions in `.mgm/history` can still be restored. A file from a newer version is refused with a hint to update the server.
 
 ## New presets
 

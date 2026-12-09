@@ -20,7 +20,7 @@ Each example was built entirely through MCP tool calls ([scripts/build-examples.
 
 ## Requirements
 
-- **Node.js ≥ 20.**
+- **Node.js ≥ 22.** (CI tests 22 and 24.)
 - **FFmpeg and FFprobe** on `PATH`, needed for video output and render verification. PNG/SVG frames work without them.
   - macOS: `brew install ffmpeg`
   - Debian/Ubuntu: `sudo apt install ffmpeg`
@@ -83,10 +83,27 @@ Use the same command and arguments. Server options:
 | Option / env | Meaning |
 | --- | --- |
 | `--root <dir>` (repeatable), `MGM_WORKSPACE` | Authorized workspace roots |
+| `--toolsets <list>`, `MGM_TOOLSETS` | Tool groups to offer, comma-separated (default `all`); see below |
 | `--log-file <file>`, `--log-level`, `MGM_LOG_LEVEL` | JSON logs go to stderr or a file, never to stdout |
 | `MGM_RENDER_TIMEOUT_MS` | Per-render timeout (default 30 min) |
 | `MGM_MAX_CONCURRENT_RENDERS` | Parallel render jobs (default 1; each job already uses all cores) |
 | `MGM_FFMPEG_PATH`, `MGM_FFPROBE_PATH` | Explicit binaries |
+
+### Toolsets
+
+Clients put every tool's name, description and input schema into the model's context: about 17k tokens for all 62 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
+
+| Toolset | Tools | Approx. tokens | Contents |
+| --- | --- | --- | --- |
+| `project` | 15 | 4,300 | Projects, revisions, scenes, compositions, markers |
+| `layer` | 6 | 1,400 | Add, update, remove, group, parent and reorder layers |
+| `animation` | 12 | 6,400 | Keyframes, easing, presets, morphs, text, particles, characters, audio sync |
+| `assets` | 4 | 800 | Import, list, procedural generation, licences |
+| `render` | 7 | 1,700 | Preview, render, progress, contact sheets, export |
+| `qa` | 10 | 1,800 | Single-frame render and capture, comparison, validation, motion analysis, critique, reports |
+| `utilities` | 8 | 1,000 | Renderers, capabilities, presets, dependencies, compatibility |
+
+For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.
 
 ## What an agent does with it
 
