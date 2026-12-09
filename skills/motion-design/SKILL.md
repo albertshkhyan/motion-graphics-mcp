@@ -55,6 +55,7 @@ description: Use when creating, editing, reviewing or rendering motion graphics 
 - **Logo reveal:** use `generate_procedural_asset` (`gradient-mesh`) and add it as an image at index 0, then apply the `logo-reveal` template. A marker at the hit frame helps audio sync later.
 - **Morphing:** `morph_shape` with built-in names (`circle`, `square`, `star`, `heart`, `triangle`, `hexagon`, `blob`, `drop`) or SVG paths centred on 0,0. Use a spring easing for organic settle, and animate `fill` alongside it.
 - **Mobile UI:** the `ui-bottom-nav-notch` template. Use `get_export_compatibility` to tell the user what can become Reanimated/Skia code and what should stay video.
+- **Lottie for apps and the web:** follow the `lottie-export` skill (also the `lottie-export` prompt). Design for it from the start: vector layers only, a transparent background, cubic easings.
 - **Character:** `animate_character` with `create`, then `wave`, `blink`, `idle` and `happy`. To appear from a device, use the `character-emerge-from-phone` template.
 - **Music sync:** `import_asset` the track, then `synchronize_audio` (beat markers, `mode: "pulse"` or `"align-keyframes"`).
 

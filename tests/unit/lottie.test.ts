@@ -161,6 +161,14 @@ describe('Lottie export structure', () => {
     expect(() => exportLottie(multi, os.tmpdir())).toThrow(/2 scenes/);
     expect(() => exportLottie(single, os.tmpdir(), { target: 'nope' })).toThrow(/not found/);
   });
+
+  it('writes a background layer only when the background is visible', () => {
+    const names = (bg: unknown) => exportLottie(project(layers.slice(0, 1), { background: bg }), os.tmpdir(), { target: 'main' }).animation.layers.map((l) => l.nm);
+    expect(names('#0f172a')).toContain('Background');
+    expect(names('transparent')).not.toContain('Background');
+    expect(names('rgba(0,0,0,0)')).not.toContain('Background');
+    expect(names(null)).not.toContain('Background');
+  });
 });
 
 describe('engine fixes found by the Lottie comparison', () => {
