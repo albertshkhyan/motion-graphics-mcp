@@ -234,6 +234,15 @@ describe('MCP server over stdio', () => {
     expect(lottie.data.verification.slots).toEqual([expect.objectContaining({ slot: 'brand', found: true, passed: true, changed: true })]);
     expect(JSON.parse(fs.readFileSync(lottie.data.file, 'utf8')).slots.brand.p.k).toEqual([0.4863, 0.2275, 0.9294, 1]);
 
+    // The file lists its slots, and importing it keeps the slot editable (probed in Skottie again).
+    const checked = await call('validate_lottie', { file: lottie.data.file });
+    expect(checked.data.slots).toEqual([{ id: 'brand', type: 'color', properties: 1, inTable: true, value: { a: 0, k: [0.4863, 0.2275, 0.9294, 1] } }]);
+    const imported = await call('import_lottie', { file: lottie.data.file, dir: 'slots-imported', verifyFrames: 2 });
+    expect(imported.ok, JSON.stringify(imported.error)).toBe(true);
+    expect(imported.data.slots).toEqual([expect.objectContaining({ id: 'brand', editable: true, kind: 'color', type: 'color' })]);
+    expect(imported.data.verification.passed).toBe(true);
+    expect(imported.data.verification.slots).toEqual([expect.objectContaining({ slot: 'brand', found: true, passed: true, changed: true })]);
+
     expect((await call('remove_slot', { project, id: 'brand' })).error?.code).toBe('CONFIRMATION_REQUIRED');
     expect((await call('remove_slot', { project, id: 'brand', confirm: true })).ok).toBe(true);
     expect((await call('remove_slot', { project, id: 'brand', confirm: true })).error?.code).toBe('NOT_FOUND');

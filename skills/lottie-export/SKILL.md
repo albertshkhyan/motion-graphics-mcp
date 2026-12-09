@@ -145,7 +145,7 @@ Tolerances, which bound the error of every fitted keyframe at every frame:
 
 For a file the user brings (from After Effects/bodymovin, LottieFiles or another tool):
 
-1. `validate_lottie { file }` shows schema problems, the extensions the file uses, and whether Skottie loads it, with size, fps and duration.
+1. `validate_lottie { file }` shows schema problems, the extensions the file uses, and whether Skottie loads it, with size, fps and duration. It also lists the file's slots (`slots`: id, value type, how many properties use each, and the value).
 2. `preview_lottie { file, count: 9, columns: 3 }` shows what it actually draws. Pass `frames: [...]` to inspect specific moments.
 3. To change it, `import_lottie { file }` creates a project from it (`dir` to choose the folder), or `import_lottie { file, project, addScene: true }` adds it to an existing one. Then edit the layers like any others, and `export_lottie` again.
 
@@ -156,6 +156,7 @@ Reading an import:
 - `approximated` lists simplifications (3D flattened, skew dropped, feathered masks drawn hard, time remapping dropped). A "0-255 colours" note means an old Bodymovin file: colours are read as lottie-web shows them, and verification compares against a copy with scaled colours, because Skottie draws them white.
 - `sampled` lists properties stored once per frame instead of as the file's keyframes (colours, per-dimension easing, paths under animated groups). They look the same but are harder to retime: re-key them with `animate_property` if the user wants to change their timing.
 - Images embedded in the file, or stored next to it inside the workspace, become image assets.
+- `slots` lists the file's slots. Every slotted property is imported with the slot's value, which is what players draw. A slot stays editable (`editable: true`: it becomes a slot of the main composition, and `export_lottie` writes it back under the same id) when every property using it is a fill, a stroke colour or width, an opacity, a position, a scale or a rotation in the main composition, and it is not animated. Otherwise it keeps its value only, and `reason` says why: for example a gradient, a text or image slot, a slot inside a precomposition, or an id with spaces. Tell the user which slots the app can no longer change after a round trip. With `verify`, each editable slot is also changed in Skottie and on its targets, and compared (`verification.slots`).
 
 Limits:
 

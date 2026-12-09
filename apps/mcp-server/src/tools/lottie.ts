@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sha256File } from '@motion-graphics-mcp/asset-manager';
 import { ensureProjectDirs, getComposition, isProjectDir, MgmError, newProject, projectIds, removeSlot, saveProject, setSlot, slugify, uniqueId } from '@motion-graphics-mcp/core';
-import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type LottieImportResult, type LottieValidation, type SampledProperty } from '@motion-graphics-mcp/lottie';
+import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, probeSlots, resolveSlots, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type ImportedSlot, type LottieImportResult, type LottieValidation, type ProbedSlot, type SampledProperty } from '@motion-graphics-mcp/lottie';
 import { AssetSchema, SceneSchema, SLOT_PROPERTIES, type Asset, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
 import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { z } from 'zod';
@@ -210,7 +210,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'import_lottie',
     title: 'Import Lottie',
     description:
-      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes and markers. Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file; the worst frame comes back as an image (engine | Skottie | difference).',
+      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again; the worst frame comes back as an image (engine | Skottie | difference).',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
       project: z.string().optional().describe('Add the compositions to this existing project instead of creating one'),
@@ -267,6 +267,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       }
 
       const { report } = result;
+      const src0 = report.source;
       const warnings: string[] = [];
       for (const n of report.omitted) warnings.push(`Not imported (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
       for (const n of report.approximated) warnings.push(`Approximated (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
@@ -276,16 +277,31 @@ export function registerLottieTools(server: McpServer, session: Session): void {
         // Skottie draws the 0..255 colours of old Bodymovin files as white; compare with the colours lottie-web shows.
         const legacy = normalizeLegacyColors(json);
         const v = await compareWithSkottie({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: report.source.fps, frames: sampleFrames(report.source.frames, a.verifyFrames) });
-        verification = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings };
+        const ver: Record<string, unknown> = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings };
         images.push({ data: v.worstImage, mime: 'image/png' });
         if (!v.passed) {
           const cause = report.omitted.length || report.approximated.length ? ' Omitted and approximated features above explain differences they touch.' : '';
           warnings.push(`The imported composition and Skottie disagree beyond the thresholds (worst frame ${v.worst.frame}: ${(v.worst.differentRatio * 100).toFixed(2)}% of pixels). The image shows engine | Skottie | difference.${cause}`);
         }
+        // Each editable slot: change it in Skottie and on its targets; the frames must still agree.
+        const editable = report.slots.filter((x): x is ImportedSlot & ProbedSlot => x.editable && x.default !== undefined);
+        if (editable.length) {
+          const probes = await probeSlots({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: src0.fps, frames: src0.frames, slots: editable });
+          ver.slots = probes.map(({ image: _i, ...probe }) => probe);
+          for (const p of probes) {
+            if (!p.passed) {
+              ver.passed = false;
+              warnings.push(`Slot "${p.slot}": ${p.found ? `with the slot set to ${JSON.stringify(p.probe)}, the imported composition and Skottie differ (frame ${p.frame}: ${(p.comparison.differentRatio * 100).toFixed(2)}% of pixels); the image shows engine | Skottie | difference` : 'Skottie found no slot of that id and type in the file'}.`);
+              images.push({ data: p.image, mime: 'image/png' });
+            } else if (!p.changed) warnings.push(`Slot "${p.slot}": the probe value did not change frame ${p.frame}, so the probe proves nothing for it.`);
+          }
+        }
+        verification = ver;
       }
       const src = report.source;
+      const editableSlots = report.slots.filter((x) => x.editable).length;
       return {
-        summary: `Imported ${path.basename(file)} (${src.width}x${src.height} @${src.fps}fps, ${src.frames} frames) as composition "${result.mainCompositionId}" with ${report.layerCount} layer(s)${report.compositions.length > 1 ? ` and ${report.compositions.length - 1} precomposition(s)` : ''} → ${dir}${a.verify ? ((verification as { passed: boolean }).passed ? '; matches Skottie' : '; differs from Skottie') : ''}`,
+        summary: `Imported ${path.basename(file)} (${src.width}x${src.height} @${src.fps}fps, ${src.frames} frames) as composition "${result.mainCompositionId}" with ${report.layerCount} layer(s)${report.compositions.length > 1 ? ` and ${report.compositions.length - 1} precomposition(s)` : ''}${report.slots.length ? `, ${editableSlots}/${report.slots.length} slot(s) editable` : ''} → ${dir}${a.verify ? ((verification as { passed: boolean }).passed ? '; matches Skottie' : '; differs from Skottie') : ''}`,
         data: {
           projectDir: dir,
           composition: result.mainCompositionId,
@@ -296,6 +312,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
           omitted: report.omitted,
           approximated: report.approximated,
           sampled: importSampledSummary(report.sampled),
+          ...(report.slots.length ? { slots: report.slots } : {}),
           verification,
           next: a.project && !a.addScene ? `Place it with add_layer (type "composition", compositionId "${result.mainCompositionId}"), or open it directly with preview_scene.` : 'Inspect the layers with inspect_project, then edit them like any other project.',
         },
@@ -310,7 +327,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'validate_lottie',
     title: 'Validate Lottie',
     description:
-      'Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, and size, frame rate and duration. Works on any Lottie file in the workspace, not only exported ones.',
+      'Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). Works on any Lottie file in the workspace, not only exported ones.',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
     },
@@ -318,16 +335,24 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     handler: async (a, s) => {
       const { file, text, json } = readLottieFile(s, a.file);
       const validation = validateLottie(json);
+      const fileSlots = resolveSlots(json).slots;
       let player: unknown;
+      let slotTypes: Record<string, string> = {};
       try {
         const p = await SkottiePlayer.open(text);
         player = { loads: true, ...p.info, warnings: p.warnings };
+        if (fileSlots.length) {
+          for (const [type, ids] of Object.entries(p.slotIds())) for (const id of ids) slotTypes[id] = type;
+        }
         p.dispose();
       } catch (err) {
         player = { loads: false, error: (err as Error).message };
+        slotTypes = {};
       }
       const warnings = validation.valid ? [] : [`${validation.errors.length} schema error(s)`];
-      return { summary: `${validation.valid ? 'Valid' : 'Invalid'} Lottie (${validation.errors.length} errors, ${validation.warnings.length} warnings): ${file}`, data: { file, bytes: text.length, validation: validationSummary(validation, 50), player }, warnings };
+      const slots = fileSlots.map((x) => ({ id: x.id, type: slotTypes[x.id] ?? null, properties: x.properties, inTable: x.inTable, ...(x.inTable ? { value: x.value } : {}) }));
+      for (const x of slots) if (x.properties === 0) warnings.push(`Slot "${x.id}" is in the slots table but no property uses it.`);
+      return { summary: `${validation.valid ? 'Valid' : 'Invalid'} Lottie (${validation.errors.length} errors, ${validation.warnings.length} warnings${slots.length ? `, ${slots.length} slot(s)` : ''}): ${file}`, data: { file, bytes: text.length, validation: validationSummary(validation, 50), player, ...(slots.length ? { slots } : {}) }, warnings };
     },
   });
 
