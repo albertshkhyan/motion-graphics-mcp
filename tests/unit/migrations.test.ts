@@ -83,6 +83,25 @@ describe('project store and SceneSpec versions', () => {
     expect(err?.hint).toMatch(/Update motion-graphics-mcp/);
   });
 
+  it('upgrades a 1.0.0 project: shape layers default to nonzero fill and auto morphing', () => {
+    // A 1.0.0 file as written before fillRule and morph existed (a bundled example).
+    const example = path.join(import.meta.dirname, '../../examples/svg-shape-morph');
+    const raw = JSON.parse(fs.readFileSync(path.join(example, 'project.mgm.json'), 'utf8'));
+    const v100 = path.join(tmp, 'v100');
+    fs.mkdirSync(v100, { recursive: true });
+    fs.writeFileSync(path.join(v100, 'project.mgm.json'), JSON.stringify({ ...raw, specVersion: '1.0.0' }));
+    const loaded = loadProjectDetailed(v100);
+    expect(loaded.migratedFrom).toBe('1.0.0');
+    expect(loaded.project.specVersion).toBe(SCENE_SPEC_VERSION);
+    const shapes = loaded.project.compositions.flatMap((c) => c.layers).filter((l) => l.type === 'shape');
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const l of shapes) {
+      if (l.type !== 'shape') continue;
+      expect(l.fillRule).toBe('nonzero');
+      if (l.shape.kind === 'path') expect(l.shape.morph).toBe('auto');
+    }
+  });
+
   it('runs history snapshots through the same upgrade path', () => {
     const snapshot = path.join(dir, '.mgm', 'history', 'r000001.json');
     const data = JSON.parse(fs.readFileSync(snapshot, 'utf8'));

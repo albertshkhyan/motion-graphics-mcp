@@ -257,7 +257,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
   T('animation', {
     name: 'morph_shape',
     title: 'Morph shape',
-    description: `Morph a shape layer through a sequence of paths. Each step is a time plus an SVG path (centred on 0,0) or a built-in shape name (${Object.keys(MORPH_SHAPES).join(', ')}). Rect/ellipse/polygon/star layers are converted to paths first. Paths with different point counts are resampled and aligned automatically.`,
+    description: `Morph a shape layer through a sequence of paths. Each step is a time plus an SVG path (centred on 0,0) or a built-in shape name (${Object.keys(MORPH_SHAPES).join(', ')}). Rect/ellipse/polygon/star layers are converted to paths first. Paths with different point counts are resampled and aligned automatically; pass match "direct" to move vertex N to vertex N instead (Lottie / After Effects behaviour, for paths with the same structure).`,
     input: {
       project: projectArg,
       compositionId: compositionArg,
@@ -265,6 +265,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       steps: z.array(z.object({ time: z.number().min(0), shape: z.string().describe('SVG path data or built-in shape name'), scale: z.number().positive().optional().describe('Scale applied to built-in shapes (they are ~200px)') })).min(2),
       easing: EasingSchema.optional(),
       loop: z.enum(['none', 'cycle', 'pingpong']).optional(),
+      match: z.enum(['auto', 'direct']).optional().describe('Vertex matching between steps: "auto" (default) aligns for the smallest movement; "direct" keeps vertex order'),
     },
     annotations: WRITES,
     handler: async (a, s) => {
@@ -275,12 +276,13 @@ export function registerLayerTools(server: McpServer, session: Session): void {
         if (layer.type !== 'shape') throw new MgmError('INVALID_INPUT', `Layer "${a.layerId}" is a ${layer.type} layer; morph_shape needs a shape layer`);
         if (layer.shape.kind !== 'path') {
           warnings.push(`Converted ${layer.shape.kind} geometry to an editable path`);
-          layer.shape = { kind: 'path', d: shapeToPath(layer.shape) };
+          layer.shape = { kind: 'path', d: shapeToPath(layer.shape), morph: 'auto' };
           for (const k of Object.keys(layer.tracks)) if (k.startsWith('shape.') && k !== 'shape.d') {
             warnings.push(`Removed track ${k} (not applicable to path geometry)`);
             delete layer.tracks[k];
           }
         }
+        if (a.match && layer.shape.kind === 'path') layer.shape.morph = a.match;
         const keyframes = a.steps.map((st, i) => {
           let d = MORPH_SHAPES[st.shape] ?? st.shape;
           if (MORPH_SHAPES[st.shape] && st.scale && st.scale !== 1) d = scalePath(d, st.scale);

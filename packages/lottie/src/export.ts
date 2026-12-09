@@ -278,8 +278,9 @@ class LottieExporter {
   private fillItem(layer: Layer, base: Paint | null): ShapeItem | null {
     const p = this.paint(layer, 'fill', base);
     if (!p) return null;
-    if (p.kind === 'color') return { ty: 'fl', c: p.c, o: p.o, r: 1 };
-    return { ty: 'gf', o: staticScalar(100), r: 1, ...p.fields };
+    const r = layer.type === 'shape' && layer.fillRule === 'evenodd' ? 2 : 1;
+    if (p.kind === 'color') return { ty: 'fl', c: p.c, o: p.o, r };
+    return { ty: 'gf', o: staticScalar(100), r, ...p.fields };
   }
 
   private strokeItems(layer: Layer, stroke: Stroke | null): StrokeItems | null {
@@ -370,7 +371,7 @@ class LottieExporter {
         segs.push({ ta: a.time * fps, tb: b.time * fps, a: p, b: p, hold: true, easing: a.easing, span: b.time - a.time });
         continue;
       }
-      const [A, B] = prepareMorph(String(a.value), String(b.value));
+      const [A, B] = prepareMorph(String(a.value), String(b.value), !(layer.shape.kind === 'path' && layer.shape.morph === 'direct'));
       segs.push({ ta: a.time * fps, tb: b.time * fps, a: A, b: B, hold: false, easing: a.easing, span: b.time - a.time });
     }
     const keys: PathKey[] = [];

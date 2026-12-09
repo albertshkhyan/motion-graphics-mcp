@@ -3,7 +3,7 @@ import { EasingSchema, MarkerSchema, TrackSchema } from './animation.js';
 import { LayerSchema } from './layers.js';
 import { IdSchema, PaintSchema, TimeSchema, Vec2Schema } from './primitives.js';
 
-export const SCENE_SPEC_VERSION = '1.0.0' as const;
+export const SCENE_SPEC_VERSION = '1.1.0' as const;
 
 export const CameraSchema = z.object({
   /** Point in composition space that appears at the centre of the frame. null = composition centre. */

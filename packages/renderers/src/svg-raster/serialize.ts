@@ -11,8 +11,15 @@ const n = (v: number) => {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** Scale/rotation coefficients multiply coordinates, so they keep 6 decimals (3 cost pixels at 10^4 px offsets). */
+const coef = (v: number) => {
+  if (!Number.isFinite(v)) return '0';
+  const r = Math.round(v * 1e6) / 1e6;
+  return Object.is(r, -0) ? '0' : String(r);
+};
+
 function matrixAttr(m: Matrix): string {
-  return isIdentity(m) ? '' : ` transform="matrix(${m.map(n).join(' ')})"`;
+  return isIdentity(m) ? '' : ` transform="matrix(${coef(m[0])} ${coef(m[1])} ${coef(m[2])} ${coef(m[3])} ${n(m[4])} ${n(m[5])})"`;
 }
 
 /** Cache of data URIs for image assets (keyed by absolute path + mtime). */

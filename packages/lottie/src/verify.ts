@@ -2,6 +2,7 @@ import type { Layer, Project } from '@motion-graphics-mcp/scene-schema';
 import { SvgRasterRenderer } from '@motion-graphics-mcp/renderers';
 import { compareRgba, decodePng } from '@motion-graphics-mcp/visual-qa';
 import type { LottieExportReport } from './export.js';
+import { MgmError } from '@motion-graphics-mcp/core';
 import { gridPng } from './sheet.js';
 import { SkottiePlayer } from './skottie.js';
 import type { LottieAnimation } from './types.js';
@@ -68,42 +69,69 @@ export function sampleFrames(frames: number, count: number): number[] {
   return [...out];
 }
 
+export interface SkottieComparison {
+  frames: FrameComparison[];
+  worst: FrameComparison;
+  passed: boolean;
+  thresholds: typeof VERIFY_THRESHOLDS;
+  /** Messages Skottie printed while loading the file. */
+  playerWarnings: string[];
+  /** PNG: engine | Skottie | difference, for the worst frame. */
+  worstImage: Buffer;
+}
+
+/**
+ * Render frames of a composition with the engine and the same frames of a Lottie file with Skottie,
+ * and compare them. Frames count from the start of both (Lottie frames from its in point).
+ */
+export async function compareWithSkottie(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number[] }): Promise<SkottieComparison> {
+  const player = await SkottiePlayer.open(input.animation as object);
+  const renderer = new SvgRasterRenderer();
+  const results: FrameComparison[] = [];
+  let worst: { cmp: FrameComparison; ref: Buffer; lot: Buffer; diff: Buffer; width: number; height: number } | null = null;
+  try {
+    for (const frame of input.frames) {
+      const ref = await renderer.rasterAt({ project: input.project, projectDir: input.projectDir, target: input.compositionId, time: frame / input.fps, fps: input.fps, motionBlur: false });
+      const lot = player.renderFrame(frame, ref.width, ref.height);
+      const c = compareRgba(ref.rgba, lot, ref.width, ref.height);
+      const cmp: FrameComparison = { frame, differentRatio: c.differentRatio, meanAbsoluteError: c.meanAbsoluteError, psnr: c.psnr };
+      results.push(cmp);
+      if (!worst || cmp.differentRatio > worst.cmp.differentRatio || (cmp.differentRatio === worst.cmp.differentRatio && cmp.meanAbsoluteError > worst.cmp.meanAbsoluteError)) {
+        worst = { cmp, ref: ref.rgba, lot, diff: decodePng(c.diffPng).data, width: ref.width, height: ref.height };
+      }
+    }
+  } finally {
+    player.dispose();
+  }
+  if (!worst) throw new MgmError('INVALID_INPUT', 'No frames to compare');
+  const w = worst;
+  return {
+    frames: results,
+    worst: w.cmp,
+    passed: results.every((r) => r.differentRatio <= VERIFY_THRESHOLDS.differentRatio && r.meanAbsoluteError <= VERIFY_THRESHOLDS.meanAbsoluteError),
+    thresholds: VERIFY_THRESHOLDS,
+    playerWarnings: player.warnings,
+    worstImage: gridPng([w.ref, w.lot, w.diff].map((rgba) => ({ rgba, width: w.width, height: w.height })), 480, 3).png,
+  };
+}
+
 /**
  * Render frames of the exported file with Skottie and compare them with the engine's own render of
  * the same composition (omitted features removed). Disagreement means the export is wrong.
  */
 export async function verifyLottie(input: { project: Project; projectDir: string; animation: LottieAnimation; report: LottieExportReport; frames?: number[]; samples?: number }): Promise<LottieVerification> {
   const { animation, report } = input;
-  const reference = referenceProject(input.project, report);
-  const frames = input.frames ?? sampleFrames(report.frames, input.samples ?? 8);
-  const player = await SkottiePlayer.open(animation);
-  const renderer = new SvgRasterRenderer();
-  const results: FrameComparison[] = [];
-  let worst: { cmp: FrameComparison; ref: Buffer; lot: Buffer; diff: Buffer } | null = null;
-  try {
-    for (const frame of frames) {
-      const ref = await renderer.rasterAt({ project: reference, projectDir: input.projectDir, target: report.composition, time: frame / report.fps, fps: report.fps, motionBlur: false });
-      const lot = player.renderFrame(frame, ref.width, ref.height);
-      const c = compareRgba(ref.rgba, lot, ref.width, ref.height);
-      const cmp: FrameComparison = { frame, differentRatio: c.differentRatio, meanAbsoluteError: c.meanAbsoluteError, psnr: c.psnr };
-      results.push(cmp);
-      if (!worst || cmp.differentRatio > worst.cmp.differentRatio || (cmp.differentRatio === worst.cmp.differentRatio && cmp.meanAbsoluteError > worst.cmp.meanAbsoluteError)) {
-        worst = { cmp, ref: ref.rgba, lot, diff: decodePng(c.diffPng).data };
-      }
-    }
-  } finally {
-    player.dispose();
-  }
-  const w = worst!;
-  const passed = results.every((r) => r.differentRatio <= VERIFY_THRESHOLDS.differentRatio && r.meanAbsoluteError <= VERIFY_THRESHOLDS.meanAbsoluteError);
+  const cmp = await compareWithSkottie({
+    project: referenceProject(input.project, report),
+    projectDir: input.projectDir,
+    compositionId: report.composition,
+    animation,
+    fps: report.fps,
+    frames: input.frames ?? sampleFrames(report.frames, input.samples ?? 8),
+  });
   return {
     player: 'Skottie (canvaskit-wasm 0.42.0)',
     reference: 'svg-raster render of the same composition, without the omitted features',
-    frames: results,
-    worst: w.cmp,
-    passed,
-    thresholds: VERIFY_THRESHOLDS,
-    playerWarnings: player.warnings,
-    worstImage: gridPng([w.ref, w.lot, w.diff].map((rgba) => ({ rgba, width: report.width, height: report.height })), 480, 3).png,
+    ...cmp,
   };
 }

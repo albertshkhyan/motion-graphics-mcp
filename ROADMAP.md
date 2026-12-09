@@ -25,7 +25,8 @@ A local web dashboard (`apps/studio`) on top of the same project files:
 
 ## Phase 4: Platform exporters and deeper intelligence
 
-- **Lottie export:** done for vector content (`export_lottie`, `validate_lottie`, `preview_lottie`; see the README). Next: image layers, nested compositions, drop shadow and blur effects, dotLottie (`.lottie`) packaging with themes and state machines, Lottie import and size optimisation. The `lottie-export` agent skill (also an MCP prompt) is done.
+- **Lottie export:** done for vector content (`export_lottie`, `validate_lottie`, `preview_lottie`; see the README). Next: image layers, nested compositions, drop shadow and blur effects, dotLottie (`.lottie`) packaging with themes and state machines, and size optimisation. The `lottie-export` agent skill (also an MCP prompt) is done.
+- **Lottie import:** done (`import_lottie`, verified against Skottie). Next: text layers (glyph outlines or fonts), time remapping, repeaters and round corners, dotLottie archives.
 - **React Native code export:**
   - Reanimated for UI micro-interactions, such as the bottom-nav notch, which maps to shared values and `withSpring`;
   - Skia for paths and masks.

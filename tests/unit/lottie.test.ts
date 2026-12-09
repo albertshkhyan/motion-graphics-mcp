@@ -5,7 +5,7 @@ import { createEngineContext, evaluateComposition } from '@motion-graphics-mcp/a
 import { loadProject } from '@motion-graphics-mcp/core';
 import { bezierAt, easingPieces, exportLottie, validateLottie, verifyLottie, type LottieAnimation, type LottieLayer } from '@motion-graphics-mcp/lottie';
 import { frameToSvg } from '@motion-graphics-mcp/renderers';
-import { ProjectSchema, type ProjectInput } from '@motion-graphics-mcp/scene-schema';
+import { ProjectSchema, SCENE_SPEC_VERSION, type ProjectInput } from '@motion-graphics-mcp/scene-schema';
 import { NAMED_EASING_FNS, resolveEasing } from '@motion-graphics-mcp/timeline';
 
 const repo = path.resolve(import.meta.dirname, '../..');
@@ -14,7 +14,7 @@ const tr = (position: [number, number]) => ({ position, anchor: [0, 0], scale: [
 
 function project(layers: unknown[], comp: Record<string, unknown> = {}) {
   return ProjectSchema.parse({
-    specVersion: '1.0.0',
+    specVersion: SCENE_SPEC_VERSION,
     id: 'lottie-test',
     name: 'Lottie test',
     createdAt: 'now',

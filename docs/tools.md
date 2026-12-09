@@ -1,6 +1,6 @@
 # Tool reference
 
-Generated from the server (65 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
+Generated from the server (66 tools) by `node scripts/gen-tool-docs.mjs`. Every tool returns the envelope `{ ok, data?, warnings?, error?: { code, message, hint?, details? } }` as structured content, mirrored as JSON text; tools that produce pictures also return PNG image content.
 
 ## Project, scenes & compositions
 
@@ -373,7 +373,7 @@ Move a layer along an SVG path (in parent coordinates) between start and end tim
 
 ### `morph_shape`
 
-Morph a shape layer through a sequence of paths. Each step is a time plus an SVG path (centred on 0,0) or a built-in shape name (circle, square, star, heart, triangle, hexagon, blob, drop). Rect/ellipse/polygon/star layers are converted to paths first. Paths with different point counts are resampled and aligned automatically.
+Morph a shape layer through a sequence of paths. Each step is a time plus an SVG path (centred on 0,0) or a built-in shape name (circle, square, star, heart, triangle, hexagon, blob, drop). Rect/ellipse/polygon/star layers are converted to paths first. Paths with different point counts are resampled and aligned automatically; pass match "direct" to move vertex N to vertex N instead (Lottie / After Effects behaviour, for paths with the same structure).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -383,6 +383,7 @@ Morph a shape layer through a sequence of paths. Each step is a time plus an SVG
 | `steps` | array |  |
 | `easing`? | union |  |
 | `loop`? | `none` \| `cycle` \| `pingpong` |  |
+| `match`? | `auto` \| `direct` | Vertex matching between steps: "auto" (default) aligns for the smallest movement; "direct" keeps vertex order |
 
 ### `apply_animation_preset`
 
@@ -768,6 +769,20 @@ Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-w
 | `verify`? | boolean (default `true`) | Render frames with Skottie and compare them with the engine |
 | `verifyFrames`? | integer (default `8`) | Frames compared, spread evenly over the animation |
 | `pretty`? | boolean (default `false`) | Indent the JSON (larger file) |
+
+### `import_lottie`
+
+Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes and markers. Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file; the worst frame comes back as an image (engine | Skottie | difference).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `file` | string | Path to a Lottie .json file inside the workspace |
+| `project`? | string | Add the compositions to this existing project instead of creating one |
+| `dir`? | string | Directory for the new project (relative to the workspace root; default: a slug of the name) |
+| `name`? | string | Name of the new project and main composition (default: the file's name) |
+| `addScene`? | boolean (default `false`) | When adding to an existing project, also append a scene that plays the imported composition |
+| `verify`? | boolean (default `true`) | Render frames with the engine and with Skottie and compare them |
+| `verifyFrames`? | integer (default `8`) | Frames compared, spread evenly over the animation |
 
 ### `validate_lottie`
 

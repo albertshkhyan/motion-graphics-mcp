@@ -17,9 +17,15 @@ export interface Migration {
  * SCENE_SPEC_VERSION. When the schema changes: bump SCENE_SPEC_VERSION, append a step here, and add a
  * fixture test that loads a document of the previous version.
  *
- * Empty while 1.0.0 is the only released version.
  */
-export const MIGRATIONS: readonly Migration[] = [];
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    from: '1.0.0',
+    to: '1.1.0',
+    description: 'shape layers gain fillRule (default "nonzero") and path shapes gain morph (default "auto"); the defaults keep 1.0.0 behaviour',
+    migrate: (doc) => doc,
+  },
+];
 
 export type MigrationResult =
   | { ok: true; value: unknown; from: string | null; applied: string[] }

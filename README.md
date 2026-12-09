@@ -30,7 +30,7 @@ That's the GIF above: every frame came from MCP tool calls ([scripts/build-examp
 ## Why it's different
 
 - **🎬 Real output, checked.** Every render is decoded again with ffprobe: frame count, size and fps are compared with the project, and a contact sheet comes back so the agent can see the result.
-- **📱 Lottie that matches the video.** `export_lottie` writes Lottie JSON for lottie-web, iOS, Android and React Native, validates it against the official schema, and plays it in Skottie, Skia's Lottie player, to compare it frame by frame with the engine.
+- **📱 Lottie in and out, checked both ways.** `export_lottie` writes Lottie JSON for lottie-web, iOS, Android and React Native, validates it against the official schema, and plays it in Skottie, Skia's Lottie player, to compare it frame by frame with the engine. `import_lottie` turns a Lottie file from After Effects or LottieFiles into editable layers and runs the same comparison in reverse.
 - **✏️ Editable source, not a one-shot render.** Scenes are a versioned JSON format you can read, diff and commit. Every edit is a revision you can undo.
 - **👀 The agent reviews its own work.** Previews come back as images. Timeline validation, clipping detection, motion analysis and a measured motion-design critique return their fixes as concrete tool calls.
 - **🔒 Local and deterministic.** The same project renders the same pixels every time. Files stay inside the folders you allow.
@@ -135,7 +135,7 @@ Use the same command and arguments. Server options:
 
 ### Toolsets
 
-Clients put every tool's name, description and input schema into the model's context: about 18k tokens for all 65 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
+Clients put every tool's name, description and input schema into the model's context: about 18k tokens for all 66 tools. If an agent only needs part of the server, start it with fewer groups. `project` is always on.
 
 | Toolset | Tools | Approx. tokens | Contents |
 | --- | --- | --- | --- |
@@ -157,7 +157,7 @@ Two working guides ship with the server. Each one is both an agent skill and an 
 | Guide | Covers |
 | --- | --- |
 | [motion-design](skills/motion-design/SKILL.md) | The build, preview, critique and render loop; coordinates; timing and easing; recipes |
-| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, `export_lottie` and how to read its report and verification, checking Lottie files from other tools |
+| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, `export_lottie` and how to read its report and verification, checking and importing Lottie files from other tools |
 
 - **As skills:** copy or symlink the folders into `.claude/skills/` (project) or `~/.claude/skills/` (all projects) for Claude Code, or into your agent's skills folder.
 - **As prompts:** clients that support MCP prompts list them as `motion-design` (optional `brief`) and `lottie-export` (optional `project` and `target`). In Claude Code they are the slash commands `/mcp__motion-graphics__motion-design` and `/mcp__motion-graphics__lottie-export`. The prompts read the same `SKILL.md` files, so the two never drift apart.
@@ -186,7 +186,7 @@ All 65 tools, with their parameters, are listed in **[docs/tools.md](docs/tools.
 | Animation | `add_keyframe`, `update_keyframe`, `remove_keyframe`, `set_easing`, `animate_property`, `create_motion_path`, `morph_shape`, `apply_animation_preset`, `create_particle_system`, `animate_character`, `animate_text`, `synchronize_audio` |
 | Assets | `import_asset`, `list_assets`, `generate_procedural_asset`, `update_asset_license` |
 | Preview / render | `preview_scene`, `render_frame`, `render_frame_range`, `render_video`, `get_render_progress`, `cancel_render`, `generate_contact_sheet`, `export_project` |
-| Lottie | `export_lottie`, `validate_lottie`, `preview_lottie` |
+| Lottie | `export_lottie`, `import_lottie`, `validate_lottie`, `preview_lottie` |
 | QA | `capture_frame`, `compare_frames`, `inspect_animation`, `detect_clipping`, `detect_missing_assets`, `validate_timeline`, `analyze_motion`, `critique_animation`, `generate_qa_report` |
 | Utilities | `list_renderers`, `get_renderer_status`, `list_capabilities`, `list_presets`, `check_dependencies`, `get_export_compatibility`, `check_render_compatibility`, `list_motion_principles` |
 
@@ -281,6 +281,25 @@ A rigged vector character with the actions blink, wave, idle, jump, look, emerge
 **Verified.** The file is validated against the official Lottie JSON schema ([lottie-specs](https://github.com/lottie/lottie-specs-js)). With `verify` (the default), sampled frames are rendered with Skottie ([canvaskit-wasm](https://www.npmjs.com/package/canvaskit-wasm), in-process, no browser) and compared with the engine's render of the same composition without the omitted features; the worst frame comes back as an image (reference | Lottie | difference). On the sampled frames of the five examples, the largest difference is below 0.01% of pixels.
 
 `validate_lottie` and `preview_lottie` work on any Lottie JSON file in the workspace, including files from other tools.
+
+### Lottie import
+
+`import_lottie` turns a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or `export_lottie`) into a project you can edit like any other: as a new project, or as compositions added to an existing one.
+
+| Imported | As |
+| --- | --- |
+| Shape layers, groups, paths, rectangles, ellipses, stars and polygons | Shape and group layers; rectangles and ellipses stay rectangles and ellipses, with their size keyframed |
+| Fills (even-odd too), strokes, dashes, linear and radial gradients, opacity | Fill, stroke and gradient paints; a fill and the stroke drawn over it on the same path share one layer |
+| Path keyframes | `shape.d` keyframes that move vertex N to vertex N, as Lottie does (`morph: "direct"`) |
+| Trim paths | Stroke trim keyframes when they map exactly; otherwise the trimmed path per frame |
+| Transforms, parenting, null layers, in/out points | Layer transforms and `parentId`; curved motion becomes a motion path, with auto-orient |
+| Keyframe easing | The same cubic-bezier easing and hold keyframes |
+| Masks (add, subtract, intersect, inverted) and track mattes (alpha, luma, inverted) | Matte layers |
+| Precompositions (time offset and stretch), solids, images (embedded or next to the file), blend modes, markers | Compositions and composition layers, rectangles, image assets, blend modes, markers |
+
+**Not imported** (listed per layer in the report): text layers, effects, layer styles, repeaters, merge paths and other shape modifiers, expressions, time remapping, 3D and skew. Colours of files older than Bodymovin 4.1.9 (stored as 0–255) are read the way lottie-web reads them. Colours, per-dimension easing and paths under animated group transforms have no exact SceneSpec equivalent, so they are sampled once per frame and listed.
+
+**Verified.** With `verify` (the default), the engine renders the imported composition and Skottie plays the original file; sampled frames are compared and the worst comes back as an image (engine | Skottie | difference). The five examples, exported and imported again, match Skottie on every sampled frame (at most 3 differing pixels in a 1080×1920 frame); hand-made files cover the features above, in the forms After Effects writes them ([tests/fixtures/lottie-import-fixtures.ts](tests/fixtures/lottie-import-fixtures.ts)). Of eight public After Effects files tried during development, the four whose features are all supported match Skottie; the other four differ where the report says they would (merge paths, time remapping, layer styles, feathered masks, effects).
 
 The [lottie-export skill](skills/lottie-export/SKILL.md) tells an agent how to design for Lottie, keep files small, and read the report.
 

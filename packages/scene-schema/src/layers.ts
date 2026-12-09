@@ -82,7 +82,16 @@ export const ShapeGeometrySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('polygon'), sides: z.number().int().min(3).max(64), radius: z.number().nonnegative() }),
   z.object({ kind: z.literal('star'), points: z.number().int().min(3).max(64), innerRadius: z.number().nonnegative(), outerRadius: z.number().nonnegative() }),
   /** Free-form SVG path data in local coordinates (centre your geometry on [0, 0]). */
-  z.object({ kind: z.literal('path'), d: z.string().min(1) }),
+  z.object({
+    kind: z.literal('path'),
+    d: z.string().min(1),
+    /**
+     * How "shape.d" keyframes are matched when morphing. "auto" lines the paths up for the smallest
+     * movement (start point and direction may change). "direct" moves vertex N to vertex N, as Lottie
+     * and After Effects do; it needs keyframes with the same structure.
+     */
+    morph: z.enum(['auto', 'direct']).default('auto'),
+  }),
 ]);
 export type ShapeGeometry = z.infer<typeof ShapeGeometrySchema>;
 
@@ -91,6 +100,8 @@ export const ShapeLayerSchema = z.object({
   type: z.literal('shape'),
   shape: ShapeGeometrySchema,
   fill: PaintSchema.nullable().default('#ffffff'),
+  /** How overlapping subpaths are filled: "nonzero" (SVG default) or "evenodd" (holes where subpaths overlap). */
+  fillRule: z.enum(['nonzero', 'evenodd']).default('nonzero'),
   stroke: StrokeSchema.nullable().default(null),
 });
 

@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { MgmError } from '@motion-graphics-mcp/core';
-import { exportLottie, gridPng, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, type BakedProperty, type LottieValidation } from '@motion-graphics-mcp/lottie';
+import { sha256File } from '@motion-graphics-mcp/asset-manager';
+import { ensureProjectDirs, isProjectDir, MgmError, newProject, projectIds, saveProject, slugify, uniqueId } from '@motion-graphics-mcp/core';
+import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, type BakedProperty, type ImportedImage, type LottieImportResult, type LottieValidation, type SampledProperty } from '@motion-graphics-mcp/lottie';
+import { AssetSchema, SceneSchema, type Asset, type Project } from '@motion-graphics-mcp/scene-schema';
 import { z } from 'zod';
 import type { Session } from '../session.js';
 import { defineTool, projectArg, READ_ONLY, targetArg, WRITES, type ToolSpec } from '../toolkit.js';
@@ -47,6 +49,43 @@ function sampledSummary(sampled: BakedProperty[]) {
     out.set(key, entry);
   }
   return [...out.values()];
+}
+
+/** Imported per-frame samples grouped by layer and reason. */
+function importSampledSummary(sampled: SampledProperty[]) {
+  const out = new Map<string, { layerId: string; reason: string; properties: string[] }>();
+  for (const x of sampled) {
+    const key = `${x.layerId}|${x.reason}`;
+    const entry = out.get(key) ?? { layerId: x.layerId, reason: x.reason, properties: [] };
+    if (!entry.properties.includes(x.property)) entry.properties.push(x.property);
+    out.set(key, entry);
+  }
+  return [...out.values()];
+}
+
+/** Write imported images into the project's assets/image folder and register them. */
+function addImportedImages(project: Project, dir: string, images: ImportedImage[], lottieFile: string): Asset[] {
+  return images.map((img) => {
+    const rel = `assets/image/${img.id}.${img.extension}`;
+    const abs = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, img.data);
+    const asset = AssetSchema.parse({
+      id: img.id,
+      name: img.name,
+      kind: 'image',
+      path: rel,
+      mime: img.mime,
+      bytes: img.data.length,
+      sha256: sha256File(abs),
+      width: img.width,
+      height: img.height,
+      source: { type: 'imported', origin: `${lottieFile}${img.origin === 'embedded' ? ' (embedded image)' : ` (${img.origin})`}`, tool: 'import_lottie' },
+      createdAt: new Date().toISOString(),
+    });
+    project.assets.push(asset);
+    return asset;
+  });
 }
 
 export function registerLottieTools(server: McpServer, session: Session): void {
@@ -106,6 +145,106 @@ export function registerLottieTools(server: McpServer, session: Session): void {
           sampled: sampledSummary(report.sampled),
           validation: validationSummary(validation),
           verification,
+        },
+        warnings,
+        images,
+        projectDir: dir,
+      };
+    },
+  });
+
+  T({
+    name: 'import_lottie',
+    title: 'Import Lottie',
+    description:
+      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes and markers. Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file; the worst frame comes back as an image (engine | Skottie | difference).',
+    input: {
+      file: z.string().describe('Path to a Lottie .json file inside the workspace'),
+      project: z.string().optional().describe('Add the compositions to this existing project instead of creating one'),
+      dir: z.string().optional().describe('Directory for the new project (relative to the workspace root; default: a slug of the name)'),
+      name: z.string().min(1).max(120).optional().describe('Name of the new project and main composition (default: the file\'s name)'),
+      addScene: z.boolean().default(false).describe('When adding to an existing project, also append a scene that plays the imported composition'),
+      verify: z.boolean().default(true).describe('Render frames with the engine and with Skottie and compare them'),
+      verifyFrames: z.number().int().min(1).max(60).default(8).describe('Frames compared, spread evenly over the animation'),
+    },
+    annotations: WRITES,
+    handler: async (a, s) => {
+      const { file, json } = readLottieFile(s, a.file);
+      const baseDir = path.dirname(file);
+      const loadFile = (rel: string): Buffer | null => {
+        try {
+          const abs = s.workspace.resolve(rel, baseDir);
+          return fs.existsSync(abs) && fs.statSync(abs).isFile() ? fs.readFileSync(abs) : null;
+        } catch {
+          return null;
+        }
+      };
+      const fileName = path.basename(file).replace(/\.json$/i, '');
+      const lottieName = (json as { nm?: unknown }).nm;
+      const name = a.name ?? (typeof lottieName === 'string' && lottieName.trim() ? lottieName.trim().slice(0, 120) : fileName);
+
+      let dir: string;
+      let project: Project;
+      let result: LottieImportResult;
+      let assets: Asset[];
+      if (a.project) {
+        const out = await s.mutate(a.project, `import Lottie ${path.basename(file)}`, (p, d) => {
+          const r = importLottie(json, { name, taken: projectIds(p), loadFile });
+          p.compositions.push(...r.compositions);
+          if (a.addScene) p.scenes.push(SceneSchema.parse({ id: uniqueId(`${r.mainCompositionId}-scene`, projectIds(p)), name: r.compositions[0]!.name, compositionId: r.mainCompositionId }));
+          return { r, added: addImportedImages(p, d, r.images, path.relative(s.workspace.primaryRoot, file)) };
+        });
+        ({ dir, project } = out);
+        result = out.result.r;
+        assets = out.result.added;
+      } else {
+        dir = s.workspace.resolve(a.dir ?? slugify(name));
+        if (isProjectDir(dir)) throw new MgmError('CONFLICT', `A project already exists at ${dir}`, { hint: 'Pass project to add the animation to it, or choose another dir.' });
+        if (fs.existsSync(dir) && fs.readdirSync(dir).length > 0) throw new MgmError('CONFLICT', `Directory ${dir} is not empty`, { hint: 'Choose an empty or new directory.' });
+        const draft = newProject({ name });
+        draft.compositions = [];
+        draft.scenes = [];
+        result = importLottie(json, { name, taken: projectIds(draft), loadFile });
+        draft.compositions.push(...result.compositions);
+        draft.scenes.push(SceneSchema.parse({ id: uniqueId(`${result.mainCompositionId}-scene`, projectIds(draft)), name: result.compositions[0]!.name, compositionId: result.mainCompositionId }));
+        ensureProjectDirs(dir);
+        assets = addImportedImages(draft, dir, result.images, path.relative(s.workspace.primaryRoot, file));
+        project = saveProject(dir, draft, `import Lottie ${path.basename(file)}`);
+        s.currentDir = dir;
+      }
+
+      const { report } = result;
+      const warnings: string[] = [];
+      for (const n of report.omitted) warnings.push(`Not imported (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
+      for (const n of report.approximated) warnings.push(`Approximated (${n.feature}${n.layers.length ? `: ${n.layers.join(', ')}` : ''}): ${n.detail}`);
+      let verification: unknown = null;
+      const images: Array<{ data: Buffer; mime: 'image/png' }> = [];
+      if (a.verify) {
+        // Skottie draws the 0..255 colours of old Bodymovin files as white; compare with the colours lottie-web shows.
+        const legacy = normalizeLegacyColors(json);
+        const v = await compareWithSkottie({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: report.source.fps, frames: sampleFrames(report.source.frames, a.verifyFrames) });
+        verification = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings };
+        images.push({ data: v.worstImage, mime: 'image/png' });
+        if (!v.passed) {
+          const cause = report.omitted.length || report.approximated.length ? ' Omitted and approximated features above explain differences they touch.' : '';
+          warnings.push(`The imported composition and Skottie disagree beyond the thresholds (worst frame ${v.worst.frame}: ${(v.worst.differentRatio * 100).toFixed(2)}% of pixels). The image shows engine | Skottie | difference.${cause}`);
+        }
+      }
+      const src = report.source;
+      return {
+        summary: `Imported ${path.basename(file)} (${src.width}x${src.height} @${src.fps}fps, ${src.frames} frames) as composition "${result.mainCompositionId}" with ${report.layerCount} layer(s)${report.compositions.length > 1 ? ` and ${report.compositions.length - 1} precomposition(s)` : ''} → ${dir}${a.verify ? ((verification as { passed: boolean }).passed ? '; matches Skottie' : '; differs from Skottie') : ''}`,
+        data: {
+          projectDir: dir,
+          composition: result.mainCompositionId,
+          compositions: report.compositions,
+          layerCount: report.layerCount,
+          source: { file, ...src },
+          images: assets.map((x) => ({ id: x.id, path: x.path, width: x.width, height: x.height })),
+          omitted: report.omitted,
+          approximated: report.approximated,
+          sampled: importSampledSummary(report.sampled),
+          verification,
+          next: a.project && !a.addScene ? `Place it with add_layer (type "composition", compositionId "${result.mainCompositionId}"), or open it directly with preview_scene.` : 'Inspect the layers with inspect_project, then edit them like any other project.',
         },
         warnings,
         images,
