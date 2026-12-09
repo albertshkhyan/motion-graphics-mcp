@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { CanvasKit, ManagedSkottieAnimation } from 'canvaskit-wasm';
 import { MgmError } from '@motion-graphics-mcp/core';
+import type { SkottieFont } from './fonts.js';
 
 const require = createRequire(import.meta.url);
 
@@ -50,11 +51,18 @@ export class SkottiePlayer {
     readonly warnings: string[],
   ) {}
 
-  static async open(json: string | object): Promise<SkottiePlayer> {
+  /**
+   * Load a Lottie file. Native text layers draw only with `fonts` (font bytes; Skottie matches each
+   * file font's family and style against the fonts' own names, and draws nothing without any).
+   */
+  static async open(json: string | object, options: { fonts?: Array<Pick<SkottieFont, 'data'>> } = {}): Promise<SkottiePlayer> {
     const ck = await loadCanvasKit();
     const text = typeof json === 'string' ? json : JSON.stringify(json);
     const before = messages.length;
-    const anim = ck.MakeManagedAnimation(text);
+    const fonts = options.fonts ?? [];
+    // Skottie reads every asset it is given as a possible font; the keys only have to be unique.
+    const assets = fonts.length ? Object.fromEntries(fonts.map((f, i) => [`__mgm_font_${i}`, f.data.buffer.slice(f.data.byteOffset, f.data.byteOffset + f.data.byteLength) as ArrayBuffer])) : undefined;
+    const anim = ck.MakeManagedAnimation(text, assets);
     if (!anim) {
       throw new MgmError('INVALID_INPUT', 'Skottie could not load this Lottie file', { hint: 'Run validate_lottie to find schema errors.', details: messages.slice(before) });
     }
@@ -65,8 +73,8 @@ export class SkottiePlayer {
     return new SkottiePlayer(ck, anim, info, messages.slice(before));
   }
 
-  static async openFile(file: string): Promise<SkottiePlayer> {
-    return SkottiePlayer.open(fs.readFileSync(file, 'utf8'));
+  static async openFile(file: string, options: { fonts?: Array<Pick<SkottieFont, 'data'>> } = {}): Promise<SkottiePlayer> {
+    return SkottiePlayer.open(fs.readFileSync(file, 'utf8'), options);
   }
 
   /** Render a frame (relative to the in point) to straight-alpha RGBA. */

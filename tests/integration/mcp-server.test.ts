@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { blockyFont } from '../fixtures/blocky-font.js';
 
 // End-to-end: spawn the built server binary and talk MCP over stdio, like Claude Code or Cursor do.
 const repo = path.resolve(import.meta.dirname, '../..');
@@ -246,5 +247,30 @@ describe('MCP server over stdio', () => {
     expect((await call('remove_slot', { project, id: 'brand' })).error?.code).toBe('CONFIRMATION_REQUIRED');
     expect((await call('remove_slot', { project, id: 'brand', confirm: true })).ok).toBe(true);
     expect((await call('remove_slot', { project, id: 'brand', confirm: true })).error?.code).toBe('NOT_FOUND');
+  });
+
+  it('gives Skottie fonts for text layers, and says which font serves each of the file\'s fonts', async () => {
+    const st = (k: unknown) => ({ a: 0, k });
+    const text = {
+      v: '5.12.0', fr: 30, ip: 0, op: 30, w: 400, h: 200, ddd: 0, assets: [],
+      fonts: { list: [{ fName: 'B', fFamily: 'Blocky', fStyle: 'Regular', ascent: 75 }] },
+      layers: [{ ty: 5, nm: 'Title', ind: 1, ip: 0, op: 30, st: 0, sr: 1, ddd: 0, ks: { p: st([20, 120]), a: st([0, 0]), s: st([100, 100]), r: st(0), o: st(100) }, t: { d: { k: [{ s: { s: 64, f: 'B', t: 'Hello', j: 0, tr: 0, lh: 76.8, ls: 0, fc: [0, 0, 0] }, t: 0 }] }, p: {}, m: { g: 1, a: st([0, 0]) }, a: [] } }],
+    };
+    fs.mkdirSync(path.join(ws, 'fonts-check'), { recursive: true });
+    fs.writeFileSync(path.join(ws, 'fonts-check/text.json'), JSON.stringify(text));
+    fs.writeFileSync(path.join(ws, 'fonts-check/Blocky.ttf'), blockyFont());
+
+    const without = await call('validate_lottie', { file: 'fonts-check/text.json' });
+    expect(without.data.fonts).toEqual([{ name: 'B', family: 'Blocky', style: 'Regular', font: null, exactWeight: false }]);
+    expect(without.warnings).toEqual([expect.stringMatching(/Font "Blocky" Regular \(B\) is not supplied/)]);
+    const withFont = await call('validate_lottie', { file: 'fonts-check/text.json', fonts: ['fonts-check/Blocky.ttf'] });
+    expect(withFont.data.fonts[0]).toMatchObject({ font: { family: 'Blocky', weight: 400, origin: 'supplied' }, exactWeight: true });
+    expect(withFont.warnings ?? []).toEqual([]);
+
+    const preview = await call('preview_lottie', { file: 'fonts-check/text.json', count: 1, fonts: ['fonts-check/Blocky.ttf'] });
+    expect(preview.ok).toBe(true);
+    expect(preview.images).toBe(1);
+    expect(preview.data.fonts[0].font.family).toBe('Blocky');
+    expect((await call('preview_lottie', { file: 'fonts-check/text.json', count: 1, fonts: ['fonts-check/missing.ttf'] })).error?.code).toBe('NOT_FOUND');
   });
 });

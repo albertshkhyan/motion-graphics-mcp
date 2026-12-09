@@ -147,6 +147,7 @@ For a file the user brings (from After Effects/bodymovin, LottieFiles or another
 
 1. `validate_lottie { file }` shows schema problems, the extensions the file uses, and whether Skottie loads it, with size, fps and duration. It also lists the file's slots (`slots`: id, value type, how many properties use each, and the value).
 2. `preview_lottie { file, count: 9, columns: 3 }` shows what it actually draws. Pass `frames: [...]` to inspect specific moments.
+   - **Text layers need fonts.** Skottie draws text only with the font files it is given: the built-in Poppins weights always, plus any you pass in `fonts: ["path/Brand-Bold.ttf", ...]` (also on `validate_lottie` and `import_lottie`). A family it isn't given is drawn with another font, without failing. So check `fonts` in the result: each of the file's fonts shows the `font` that served it, or `null` when the family is missing, with a warning. Ask the user for the missing font files rather than judging the text from a substitute.
 3. To change it, `import_lottie { file }` creates a project from it (`dir` to choose the folder), or `import_lottie { file, project, addScene: true }` adds it to an existing one. Then edit the layers like any others, and `export_lottie` again.
 
 Reading an import:

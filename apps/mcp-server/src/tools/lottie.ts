@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { sha256File } from '@motion-graphics-mcp/asset-manager';
 import { ensureProjectDirs, getComposition, isProjectDir, MgmError, newProject, projectIds, removeSlot, saveProject, setSlot, slugify, uniqueId } from '@motion-graphics-mcp/core';
-import { compareWithSkottie, exportLottie, gridPng, importLottie, normalizeLegacyColors, probeSlots, resolveSlots, sampleFrames, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type ImportedSlot, type LottieImportResult, type LottieValidation, type ProbedSlot, type SampledProperty } from '@motion-graphics-mcp/lottie';
+import { compareWithSkottie, exportLottie, fontWarnings, gridPng, hasTextLayers, importLottie, matchFonts, normalizeLegacyColors, probeSlots, resolveSlots, sampleFrames, skottieFonts, SkottiePlayer, validateLottie, verifyLottie, verifySlots, type BakedProperty, type ImportedImage, type ImportedSlot, type LottieFontUse, type LottieImportResult, type LottieValidation, type ProbedSlot, type SampledProperty, type SkottieFont } from '@motion-graphics-mcp/lottie';
 import { AssetSchema, SceneSchema, SLOT_PROPERTIES, type Asset, type Project, type SlotProperty } from '@motion-graphics-mcp/scene-schema';
 import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { z } from 'zod';
@@ -24,6 +24,28 @@ function readLottieFile(session: Session, input: string): { file: string; text: 
   } catch (err) {
     throw new MgmError('INVALID_INPUT', `${input} is not JSON: ${(err as Error).message}`, { hint: 'Pass a Lottie .json file (dotLottie .lottie archives are not supported yet).' });
   }
+}
+
+/** Font files named in a tool's `fonts` argument, resolved inside the workspace. */
+function fontFiles(session: Session, inputs: string[] | undefined): string[] {
+  return (inputs ?? []).map((input) => {
+    const file = session.workspace.resolve(input);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new MgmError('NOT_FOUND', `No font file at ${input}`);
+    return file;
+  });
+}
+
+const fontsInput = z
+  .array(z.string())
+  .max(32)
+  .optional()
+  .describe('Font files (.ttf/.otf) in the workspace for the file\'s text layers. The built-in Poppins weights are always supplied; Skottie draws a family it is not given with another font');
+
+/** The file's fonts and which supplied font serves each, plus warnings, when it has text layers. */
+function fontReport(json: unknown, fonts: SkottieFont[]): { fonts?: LottieFontUse[]; warnings: string[] } {
+  const uses = matchFonts(json, fonts);
+  if (!hasTextLayers(json)) return uses.length ? { fonts: uses, warnings: [] } : { warnings: [] };
+  return { fonts: uses, warnings: fontWarnings(uses) };
 }
 
 /** Keep the validation payload short: counts plus the first issues. */
@@ -210,7 +232,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'import_lottie',
     title: 'Import Lottie',
     description:
-      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again; the worst frame comes back as an image (engine | Skottie | difference).',
+      'Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again (Skottie gets the built-in fonts, the project\'s font assets and any files passed in fonts); the worst frame comes back as an image (engine | Skottie | difference).',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
       project: z.string().optional().describe('Add the compositions to this existing project instead of creating one'),
@@ -219,10 +241,12 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       addScene: z.boolean().default(false).describe('When adding to an existing project, also append a scene that plays the imported composition'),
       verify: z.boolean().default(true).describe('Render frames with the engine and with Skottie and compare them'),
       verifyFrames: z.number().int().min(1).max(60).default(8).describe('Frames compared, spread evenly over the animation'),
+      fonts: fontsInput,
     },
     annotations: WRITES,
     handler: async (a, s) => {
       const { file, json } = readLottieFile(s, a.file);
+      const extraFonts = fontFiles(s, a.fonts);
       const baseDir = path.dirname(file);
       const loadFile = (rel: string): Buffer | null => {
         try {
@@ -276,8 +300,11 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       if (a.verify) {
         // Skottie draws the 0..255 colours of old Bodymovin files as white; compare with the colours lottie-web shows.
         const legacy = normalizeLegacyColors(json);
-        const v = await compareWithSkottie({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: report.source.fps, frames: sampleFrames(report.source.frames, a.verifyFrames) });
-        const ver: Record<string, unknown> = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings };
+        const fonts = skottieFonts({ project, projectDir: dir, files: extraFonts });
+        const fontInfo = fontReport(json, fonts);
+        warnings.push(...fontInfo.warnings);
+        const v = await compareWithSkottie({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: report.source.fps, frames: sampleFrames(report.source.frames, a.verifyFrames), fonts });
+        const ver: Record<string, unknown> = { passed: v.passed, player: `Skottie (canvaskit-wasm 0.42.0) playing the original file${legacy.scaled ? ', with its 0-255 colours scaled to 0-1 as lottie-web reads them' : ''}`, reference: 'svg-raster render of the imported composition', thresholds: v.thresholds, worst: v.worst, frames: v.frames, playerWarnings: v.playerWarnings, ...(fontInfo.fonts ? { fonts: fontInfo.fonts } : {}) };
         images.push({ data: v.worstImage, mime: 'image/png' });
         if (!v.passed) {
           const cause = report.omitted.length || report.approximated.length ? ' Omitted and approximated features above explain differences they touch.' : '';
@@ -286,7 +313,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
         // Each editable slot: change it in Skottie and on its targets; the frames must still agree.
         const editable = report.slots.filter((x): x is ImportedSlot & ProbedSlot => x.editable && x.default !== undefined);
         if (editable.length) {
-          const probes = await probeSlots({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: src0.fps, frames: src0.frames, slots: editable });
+          const probes = await probeSlots({ project, projectDir: dir, compositionId: result.mainCompositionId, animation: legacy.animation, fps: src0.fps, frames: src0.frames, slots: editable, fonts });
           ver.slots = probes.map(({ image: _i, ...probe }) => probe);
           for (const p of probes) {
             if (!p.passed) {
@@ -327,19 +354,21 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'validate_lottie',
     title: 'Validate Lottie',
     description:
-      'Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). Works on any Lottie file in the workspace, not only exported ones.',
+      'Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). For text layers it lists which font Skottie uses for each of the file\'s fonts: the built-in Poppins weights and any files passed in fonts. Works on any Lottie file in the workspace, not only exported ones.',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
+      fonts: fontsInput,
     },
     annotations: READ_ONLY,
     handler: async (a, s) => {
       const { file, text, json } = readLottieFile(s, a.file);
+      const fonts = skottieFonts({ files: fontFiles(s, a.fonts) });
       const validation = validateLottie(json);
       const fileSlots = resolveSlots(json).slots;
       let player: unknown;
       let slotTypes: Record<string, string> = {};
       try {
-        const p = await SkottiePlayer.open(text);
+        const p = await SkottiePlayer.open(text, { fonts });
         player = { loads: true, ...p.info, warnings: p.warnings };
         if (fileSlots.length) {
           for (const [type, ids] of Object.entries(p.slotIds())) for (const id of ids) slotTypes[id] = type;
@@ -350,9 +379,11 @@ export function registerLottieTools(server: McpServer, session: Session): void {
         slotTypes = {};
       }
       const warnings = validation.valid ? [] : [`${validation.errors.length} schema error(s)`];
+      const fontInfo = fontReport(json, fonts);
+      warnings.push(...fontInfo.warnings);
       const slots = fileSlots.map((x) => ({ id: x.id, type: slotTypes[x.id] ?? null, properties: x.properties, inTable: x.inTable, ...(x.inTable ? { value: x.value } : {}) }));
       for (const x of slots) if (x.properties === 0) warnings.push(`Slot "${x.id}" is in the slots table but no property uses it.`);
-      return { summary: `${validation.valid ? 'Valid' : 'Invalid'} Lottie (${validation.errors.length} errors, ${validation.warnings.length} warnings${slots.length ? `, ${slots.length} slot(s)` : ''}): ${file}`, data: { file, bytes: text.length, validation: validationSummary(validation, 50), player, ...(slots.length ? { slots } : {}) }, warnings };
+      return { summary: `${validation.valid ? 'Valid' : 'Invalid'} Lottie (${validation.errors.length} errors, ${validation.warnings.length} warnings${slots.length ? `, ${slots.length} slot(s)` : ''}): ${file}`, data: { file, bytes: text.length, validation: validationSummary(validation, 50), player, ...(fontInfo.fonts ? { fonts: fontInfo.fonts } : {}), ...(slots.length ? { slots } : {}) }, warnings };
     },
   });
 
@@ -360,18 +391,21 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'preview_lottie',
     title: 'Preview Lottie',
     description:
-      'Render frames of a Lottie JSON file with Skottie (Skia\'s Lottie player) and return them as one contact-sheet image, so you can see what a Lottie file actually shows. Transparent areas appear as a checkerboard. Works on any Lottie file in the workspace.',
+      'Render frames of a Lottie JSON file with Skottie (Skia\'s Lottie player) and return them as one contact-sheet image, so you can see what a Lottie file actually shows. Transparent areas appear as a checkerboard. Text layers are drawn with the built-in Poppins weights and any font files passed in fonts; a family not supplied is drawn with another font, and a warning says so. Works on any Lottie file in the workspace.',
     input: {
       file: z.string().describe('Path to a Lottie .json file inside the workspace'),
       frames: z.array(z.number().int().min(0)).max(16).optional().describe('Frame numbers to render (default: evenly spaced)'),
       count: z.number().int().min(1).max(16).default(6).describe('Number of evenly spaced frames when frames is not given'),
       thumbWidth: z.number().int().min(64).max(1280).default(360),
       columns: z.number().int().min(1).max(8).default(3),
+      fonts: fontsInput,
     },
     annotations: READ_ONLY,
     handler: async (a, s) => {
-      const { file, text } = readLottieFile(s, a.file);
-      const player = await SkottiePlayer.open(text);
+      const { file, text, json } = readLottieFile(s, a.file);
+      const fonts = skottieFonts({ files: fontFiles(s, a.fonts) });
+      const fontInfo = fontReport(json, fonts);
+      const player = await SkottiePlayer.open(text, { fonts });
       try {
         const { width, height, frames: total } = player.info;
         if (width < 1 || height < 1 || width * height > 8192 * 8192) throw new MgmError('INVALID_INPUT', `Unsupported Lottie size ${width}x${height}`);
@@ -380,7 +414,8 @@ export function registerLottieTools(server: McpServer, session: Session): void {
         const sheet = gridPng(images, Math.min(a.thumbWidth, width), a.columns, true);
         return {
           summary: `${frames.length} frame(s) of ${file} (${width}x${height}, ${player.info.fps} fps, ${total} frames)`,
-          data: { file, ...player.info, frames, sheet: { width: sheet.width, height: sheet.height }, playerWarnings: player.warnings },
+          data: { file, ...player.info, frames, sheet: { width: sheet.width, height: sheet.height }, playerWarnings: player.warnings, ...(fontInfo.fonts ? { fonts: fontInfo.fonts } : {}) },
+          warnings: fontInfo.warnings,
           images: [{ data: sheet.png, mime: 'image/png' }],
         };
       } finally {

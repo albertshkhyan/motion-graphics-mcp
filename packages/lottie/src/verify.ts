@@ -4,6 +4,7 @@ import { parseColor } from '@motion-graphics-mcp/timeline';
 import { compareRgba, decodePng } from '@motion-graphics-mcp/visual-qa';
 import type { ExportedSlot, LottieExportReport } from './export.js';
 import { MgmError } from '@motion-graphics-mcp/core';
+import { skottieFonts, type SkottieFont } from './fonts.js';
 import { gridPng } from './sheet.js';
 import { SkottiePlayer } from './skottie.js';
 import type { LottieAnimation } from './types.js';
@@ -83,10 +84,12 @@ export interface SkottieComparison {
 
 /**
  * Render frames of a composition with the engine and the same frames of a Lottie file with Skottie,
- * and compare them. Frames count from the start of both (Lottie frames from its in point).
+ * and compare them. Frames count from the start of both (Lottie frames from its in point). Skottie gets
+ * the built-in fonts and the project's font assets, or `fonts` when given (pass extra files through skottieFonts).
  */
-export async function compareWithSkottie(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number[]; prepare?: (player: SkottiePlayer) => void }): Promise<SkottieComparison> {
-  const player = await SkottiePlayer.open(input.animation as object);
+export async function compareWithSkottie(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number[]; prepare?: (player: SkottiePlayer) => void; fonts?: SkottieFont[] }): Promise<SkottieComparison> {
+  // Skottie gets the fonts the engine has: the built-in ones and the project's font assets.
+  const player = await SkottiePlayer.open(input.animation as object, { fonts: input.fonts ?? skottieFonts({ project: input.project, projectDir: input.projectDir }) });
   const renderer = new SvgRasterRenderer();
   const results: FrameComparison[] = [];
   let worst: { cmp: FrameComparison; ref: Buffer; lot: Buffer; diff: Buffer; width: number; height: number } | null = null;
@@ -222,7 +225,8 @@ export type ProbedSlot = Pick<ExportedSlot, 'id' | 'kind' | 'type' | 'default' |
  * the project, then compare one frame where the first target shows. A pass means the file's slot drives
  * exactly the properties the project says it does. `project` is the reference the file should match.
  */
-export async function probeSlots(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number; slots: ProbedSlot[] }): Promise<SlotProbe[]> {
+export async function probeSlots(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number; slots: ProbedSlot[]; fonts?: SkottieFont[] }): Promise<SlotProbe[]> {
+  const fonts = input.fonts ?? skottieFonts({ project: input.project, projectDir: input.projectDir });
   const base = input.project;
   const comp = base.compositions.find((c) => c.id === input.compositionId)!;
   const renderer = new SvgRasterRenderer();
@@ -247,6 +251,7 @@ export async function probeSlots(input: { project: Project; projectDir: string; 
       animation: input.animation,
       fps: input.fps,
       frames: [frame],
+      fonts,
       prepare: (player) => {
         found = player.setSlot(slot.type, slot.id, probe);
       },

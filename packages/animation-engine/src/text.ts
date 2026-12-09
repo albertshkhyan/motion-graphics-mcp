@@ -185,8 +185,25 @@ export function layoutText(registry: FontRegistry, style: TextStyle, overrides: 
 export function readFontInfo(file: string): { family: string; weight: number; glyphs: number } {
   const buf = fs.readFileSync(file);
   const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
-  const family = font.names.fontFamily?.en ?? font.names.preferredFamily?.en ?? path.basename(file, path.extname(file));
-  const sub = (font.names.fontSubfamily?.en ?? 'Regular').toLowerCase();
-  const weight = /black|heavy/.test(sub) ? 900 : /extrabold|ultrabold/.test(sub) ? 800 : /semibold|demibold/.test(sub) ? 600 : /bold/.test(sub) ? 700 : /medium/.test(sub) ? 500 : /extralight|ultralight/.test(sub) ? 200 : /light/.test(sub) ? 300 : /thin/.test(sub) ? 100 : 400;
+  // opentype.js 2 keeps names per platform (windows, macintosh, unicode); 1.x kept them at the top level.
+  type Names = Record<string, Record<string, string> | undefined>;
+  const all = font.names as unknown as Names & Record<'windows' | 'macintosh' | 'unicode', Names | undefined>;
+  const name = (key: string): string | undefined => {
+    for (const table of [all.windows, all.macintosh, all.unicode, all]) {
+      const entry = table?.[key];
+      const v = entry?.en ?? (entry ? Object.values(entry)[0] : undefined);
+      if (typeof v === 'string' && v.trim()) return v.trim();
+    }
+    return undefined;
+  };
+  // The typographic family ("Poppins" for Poppins SemiBold) is what players and CSS match on; the legacy family
+  // ("Poppins SemiBold") only groups four styles.
+  const family = name('preferredFamily') ?? name('typographicFamily') ?? name('fontFamily') ?? path.basename(file, path.extname(file));
+  const sub = (name('preferredSubfamily') ?? name('typographicSubfamily') ?? name('fontSubfamily') ?? 'Regular').toLowerCase();
+  const weightClass = Number((font as unknown as { tables: { os2?: { usWeightClass?: number } } }).tables.os2?.usWeightClass);
+  const weight =
+    weightClass >= 1 && weightClass <= 1000
+      ? weightClass
+      : /black|heavy/.test(sub) ? 900 : /extrabold|ultrabold/.test(sub) ? 800 : /semibold|demibold/.test(sub) ? 600 : /bold/.test(sub) ? 700 : /medium/.test(sub) ? 500 : /extralight|ultralight/.test(sub) ? 200 : /light/.test(sub) ? 300 : /thin/.test(sub) ? 100 : 400;
   return { family, weight, glyphs: (font as unknown as { numGlyphs?: number }).numGlyphs ?? 0 };
 }
