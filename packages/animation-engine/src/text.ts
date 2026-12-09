@@ -44,7 +44,7 @@ export class FontRegistry {
   }
 
   /** Resolve the closest weight in a family; falls back to Poppins and reports the substitution. */
-  resolve(family: string, weight: number): { font: Font; family: string; weight: number; substituted: boolean } {
+  resolve(family: string, weight: number): { font: Font; family: string; weight: number; file: string; substituted: boolean } {
     let candidates = this.entries.filter((e) => e.family.toLowerCase() === family.toLowerCase());
     let substituted = false;
     if (candidates.length === 0) {
@@ -57,7 +57,7 @@ export class FontRegistry {
       const buf = fs.readFileSync(best.file);
       best.font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
     }
-    return { font: best.font, family: best.family, weight: best.weight, substituted };
+    return { font: best.font, family: best.family, weight: best.weight, file: best.file, substituted };
   }
 }
 
@@ -97,15 +97,20 @@ function glyphPath(fontKey: string, glyph: Glyph, size: number): string {
   return d;
 }
 
-/** Lay out text centred vertically on y = 0, aligned horizontally around x = 0 (left: starts at 0). */
-export function layoutText(registry: FontRegistry, style: TextStyle, overrides: { fontSize?: number; letterSpacing?: number } = {}): TextLayout {
+/**
+ * The words of each line as the engine draws them: explicit newlines, then words wrapped at maxWidth.
+ * Runs of spaces count as one, and spaces at line ends are dropped.
+ */
+export function wrapText(registry: FontRegistry, style: TextStyle, overrides: { fontSize?: number; letterSpacing?: number } = {}): string[][] {
   const size = overrides.fontSize ?? style.fontSize;
   const spacing = overrides.letterSpacing ?? style.letterSpacing;
-  const { font, family, weight, substituted } = registry.resolve(style.fontFamily, style.fontWeight);
-  const fontKey = `${family}-${weight}`;
+  const { font } = registry.resolve(style.fontFamily, style.fontWeight);
   const scale = size / font.unitsPerEm;
   const spaceAdvance = (font.charToGlyph(' ').advanceWidth ?? font.unitsPerEm * 0.25) * scale;
+  return splitLines(font, style, scale, spacing, spaceAdvance);
+}
 
+function splitLines(font: Font, style: TextStyle, scale: number, spacing: number, spaceAdvance: number): string[][] {
   const measureWord = (word: string): number => {
     const glyphs = font.stringToGlyphs(word);
     let w = 0;
@@ -140,6 +145,18 @@ export function layoutText(registry: FontRegistry, style: TextStyle, overrides: 
     }
     lines.push(line);
   }
+  return lines;
+}
+
+/** Lay out text centred vertically on y = 0, aligned horizontally around x = 0 (left: starts at 0). */
+export function layoutText(registry: FontRegistry, style: TextStyle, overrides: { fontSize?: number; letterSpacing?: number } = {}): TextLayout {
+  const size = overrides.fontSize ?? style.fontSize;
+  const spacing = overrides.letterSpacing ?? style.letterSpacing;
+  const { font, family, weight, substituted } = registry.resolve(style.fontFamily, style.fontWeight);
+  const fontKey = `${family}-${weight}`;
+  const scale = size / font.unitsPerEm;
+  const spaceAdvance = (font.charToGlyph(' ').advanceWidth ?? font.unitsPerEm * 0.25) * scale;
+  const lines = splitLines(font, style, scale, spacing, spaceAdvance);
 
   const lineHeight = size * style.lineHeight;
   const totalHeight = lineHeight * lines.length;

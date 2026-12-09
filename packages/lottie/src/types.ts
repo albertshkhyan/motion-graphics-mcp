@@ -136,7 +136,60 @@ export interface PrecompLayer extends LayerBase {
   sr: number;
 }
 
-export type LottieLayer = ShapeLayer | NullLayer | PrecompLayer;
+/** A text document: what a text layer shows from its keyframe time on (bodymovin extension). */
+export interface TextDocument {
+  /** Font size, px. */
+  s: number;
+  /** `fName` of the font in `fonts.list`. */
+  f: string;
+  /** Text; lines are separated by "\r". */
+  t: string;
+  /** Justification: 0 left, 1 right, 2 centre. */
+  j: 0 | 1 | 2;
+  /** Tracking, 1/1000 em. */
+  tr: number;
+  /** Line height, px. */
+  lh: number;
+  /** Baseline shift, px. */
+  ls: number;
+  /** Fill colour, RGB 0..1. */
+  fc?: number[];
+  /** Stroke colour and width; `of` draws the stroke over the fill. */
+  sc?: number[];
+  sw?: number;
+  of?: boolean;
+  /** Text box size and top-left corner (box text wraps inside it). */
+  sz?: [number, number];
+  ps?: [number, number];
+}
+
+export interface TextAnimator {
+  nm: string;
+  s: Record<string, unknown>;
+  a: Record<string, unknown>;
+}
+
+export interface TextLayer extends LayerBase {
+  ty: 5;
+  t: {
+    d: { k: Array<{ s: TextDocument; t: number }>; sid?: string };
+    p: Record<string, never>;
+    m: { g: number; a: StaticProperty<number[]> };
+    a: TextAnimator[];
+  };
+}
+
+export interface LottieFont {
+  /** Name text documents refer to. */
+  fName: string;
+  /** Family name embedded in the font file: players match it against the fonts the app ships. */
+  fFamily: string;
+  fStyle: string;
+  /** Ascent, percent of the font size (where box text's first baseline sits below the box top). */
+  ascent: number;
+}
+
+export type LottieLayer = ShapeLayer | NullLayer | PrecompLayer | TextLayer;
 
 export interface PrecompAsset {
   id: string;
@@ -163,8 +216,10 @@ export interface LottieAnimation {
   markers?: LottieMarker[];
   /** Values apps can change at runtime, by slot id; properties refer to them with `sid`. */
   slots?: Record<string, LottieSlot>;
+  /** Fonts of native text layers (bodymovin extension). */
+  fonts?: { list: LottieFont[] };
 }
 
 export interface LottieSlot {
-  p: StaticProperty<number | number[]>;
+  p: StaticProperty<number | number[]> | { k: Array<{ s: TextDocument; t: number }> };
 }

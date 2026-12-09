@@ -101,9 +101,9 @@ export interface ImportedSlot {
   reason?: string;
   kind?: SlotKind;
   /** Lottie value type: which Skottie setter changes it. */
-  type?: 'color' | 'scalar' | 'vec2';
-  /** Value in Lottie units: colour [r, g, b, a] in 0..1, opacity 0..100, scale in percent, degrees, pixels. */
-  default?: number | number[];
+  type?: 'color' | 'scalar' | 'vec2' | 'text';
+  /** Value in Lottie units: colour [r, g, b, a] in 0..1, opacity 0..100, scale in percent, degrees, pixels; text: the string. */
+  default?: number | number[] | string;
   targets: SlotTarget[];
 }
 
@@ -293,7 +293,7 @@ class Importer {
   private readonly fr: number;
   private trimRefs = new WeakMap<Json, TrimRef>();
   /** Slotted properties read so far: which SceneSpec property each one became (ids follow folds and merges). */
-  private readonly slotUses: Array<{ sid: string; layerId: string; property: string; value: number[] }> = [];
+  private readonly slotUses: Array<{ sid: string; layerId: string; property: string; value: number[] | string }> = [];
   /** The file's property objects that carry a slot id and were read into a property. */
   private readonly slotRead = new Set<Json>();
   private readonly fonts: FontRegistry;
@@ -332,11 +332,11 @@ class Importer {
   }
 
   /** Remember that a property carrying a slot id became `property` of layer `layerId`. */
-  private slotUse(p: Json, label: { layerId: string; property: string }): void {
+  private slotUse(p: Json, label: { layerId: string; property: string }, value?: string): void {
     if (!p || typeof p !== 'object' || typeof p.sid !== 'string') return;
     this.slotRead.add(p);
     if (!this.slotUses.some((u) => u.sid === p.sid && u.layerId === label.layerId && u.property === label.property)) {
-      this.slotUses.push({ sid: p.sid, layerId: label.layerId, property: label.property, value: isAnimated(p) ? [] : toNumbers(p.k) });
+      this.slotUses.push({ sid: p.sid, layerId: label.layerId, property: label.property, value: value ?? (isAnimated(p) ? [] : toNumbers(p.k)) });
     }
   }
 
@@ -1249,7 +1249,7 @@ class Importer {
     }
     if (Array.isArray(t.a) && t.a.length) this.note('omitted', 'text animators', 'Text animators (per-character animation) are not imported; the text is drawn without them. Rebuild them with add_text_animator.', label);
     if (t.p && t.p.m !== undefined) this.note('omitted', 'text on a path', 'Text on a path is drawn on a straight line.', label);
-    return docs.map((k, i) => {
+    const layers = docs.map((k, i) => {
       const layer = this.textLayer(k.s, label, docs.length > 1 ? `${label} ${i + 1}` : label);
       if (docs.length > 1) {
         // A document holds from its keyframe to the next one; the first one also before its keyframe.
@@ -1260,6 +1260,9 @@ class Importer {
       }
       return layer;
     });
+    // A text slot holds one document: it stays editable as the text of that one layer.
+    if (layers.length === 1) this.slotUse(t.d, { layerId: layers[0]!.id, property: 'text.content' }, String(layers[0]!.text.content));
+    return layers;
   }
 
   /** One text document: style, paint and the offset that puts its first baseline where Lottie puts it. */
@@ -1368,7 +1371,8 @@ class Importer {
       const value = uses[0]!.value;
       base.kind = kind;
       base.type = SLOT_VALUE_TYPES[kind];
-      if (value.length) base.default = base.type === 'scalar' ? value[0]! : value;
+      if (typeof value === 'string') base.default = value;
+      else if (value.length) base.default = base.type === 'scalar' ? value[0]! : value;
       base.targets = uses.map((u) => ({ layerId: u.layerId, property: u.property as SlotProperty }));
       candidates.push({ id: fs.id, label: '', targets: base.targets });
     }

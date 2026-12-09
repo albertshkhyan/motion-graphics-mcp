@@ -758,7 +758,7 @@ Toolset `lottie` (see `--toolsets` in the README).
 
 ### `set_slot`
 
-Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position or transform.scale. The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.
+Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position, transform.scale, or text.content (the string of a text layer; exported only with export_lottie text: "native"). The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -783,7 +783,7 @@ _**destructive: requires `confirm: true`**_
 
 ### `export_lottie`
 
-Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-web, lottie-ios/android, lottie-react-native and Skottie. Exports shapes, paths and morphs, fills, strokes, gradients, trim paths, dashes, transforms and parenting, groups (with clip and opacity), track mattes (alpha/luma, inverted), blend modes, text as glyph outlines (text animators included), camera, motion paths, loops and modifiers. Easings become cubic-bezier keyframes within a measured tolerance; what has no Lottie equivalent (springs that need too many pieces, bounce, colour blending, loops) is sampled per frame. Images, video, particles, nested compositions, effects (blur, shadow, glow) and motion blur are not exported: the report lists every omission per layer. The file is checked against the official Lottie schema, and with verify (default) frames are rendered with Skottie and compared with the engine; the worst frame comes back as an image (reference | Lottie | difference).
+Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-web, lottie-ios/android, lottie-react-native and Skottie. Exports shapes, paths and morphs, fills, strokes, gradients, trim paths, dashes, transforms and parenting, groups (with clip and opacity), track mattes (alpha/luma, inverted), blend modes, text (as glyph outlines by default, text animators included; or, with text: "native", as native text layers that need the fonts shipped with the app), camera, motion paths, loops and modifiers. Easings become cubic-bezier keyframes within a measured tolerance; what has no Lottie equivalent (springs that need too many pieces, bounce, colour blending, loops) is sampled per frame. Images, video, particles, nested compositions, effects (blur, shadow, glow) and motion blur are not exported: the report lists every omission per layer. The file is checked against the official Lottie schema, and with verify (default) frames are rendered with Skottie and compared with the engine; the worst frame comes back as an image (reference | Lottie | difference).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -794,6 +794,7 @@ Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-w
 | `verify`? | boolean (default `true`) | Render frames with Skottie and compare them with the engine |
 | `verifyFrames`? | integer (default `8`) | Frames compared, spread evenly over the animation |
 | `pretty`? | boolean (default `false`) | Indent the JSON (larger file) |
+| `text`? | `outlines` \| `native` (default `"outlines"`) | outlines (default): text becomes glyph shapes, self-contained. native: text layers stay text (smaller, editable at runtime with text slots), but the app must ship the font files listed in the report, and the file uses the text layer extension outside Lottie 1.0. Layers native text cannot express (text animators, gradients, trims, animated size or spacing, letter spacing on centred or right-aligned text) fall back to outlines, each with the reason |
 
 ### `import_lottie`
 

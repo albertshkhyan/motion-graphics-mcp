@@ -34,14 +34,14 @@ export interface LottieValidation {
   /**
    * Properties outside Lottie 1.0 that the file uses on purpose because lottie-web, Skottie and the
    * mobile players need them (bodymovin version, track matte flag, blend mode, mask flag and mask
-   * fields lottie-web reads). They are
-   * counted here instead of being reported as warnings.
+   * fields lottie-web reads, and native text: text layers and the font list). They are counted here
+   * instead of being reported as warnings; native text appears as "text layer (ty 5)" and "fonts".
    */
   extensions: Record<string, number>;
 }
 
 /** Widely supported bodymovin properties outside the 1.0 schema. */
-const PLAYER_EXTENSIONS = new Set(['v', 'td', 'bm', 'hasMask', 'inv', 'x', 'nm']);
+const PLAYER_EXTENSIONS = new Set(['v', 'td', 'bm', 'hasMask', 'inv', 'x', 'nm', 'fonts']);
 
 let cached: Validator | null = null;
 
@@ -74,6 +74,11 @@ export function validateLottie(data: unknown): LottieValidation {
     const prop = i.warning === 'property' ? /unknown property ['"]?([A-Za-z0-9_]+)['"]?/.exec(i.message)?.[1] : undefined;
     if (prop && PLAYER_EXTENSIONS.has(prop)) {
       extensions[prop] = (extensions[prop] ?? 0) + 1;
+      continue;
+    }
+    // Text layers are a bodymovin extension every major player supports (outside the 1.0 schema).
+    if (i.warning === 'type' && /^Layer has unknown 'ty' value 5$/.test(i.message)) {
+      extensions['text layer (ty 5)'] = (extensions['text layer (ty 5)'] ?? 0) + 1;
       continue;
     }
     warnings.push(issue);

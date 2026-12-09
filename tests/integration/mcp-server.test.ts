@@ -284,5 +284,22 @@ describe('MCP server over stdio', () => {
     const saved = fs.readFileSync(path.join(ws, 'text-imported/project.mgm.json'), 'utf8');
     expect(saved).toMatch(/"fontFamily": ?"Blocky"/);
     expect(saved).toMatch(/"kind": ?"font"/);
+
+    // Native text export from a project: the text stays text, its slot is checked, the font to ship is named.
+    const project = 'native-text';
+    expect((await call('create_project', { name: 'Native', dir: project, width: 400, height: 200, fps: 24, duration: 1, background: '#ffffff' })).ok).toBe(true);
+    expect((await call('add_layer', { project, type: 'text', layer: { id: 'title', text: { content: 'Hello', fontSize: 48 }, fill: '#111111', transform: { position: [200, 100] } } })).ok).toBe(true);
+    expect((await call('set_slot', { project, id: 'headline', targets: [{ layerId: 'title', property: 'text.content' }] })).ok).toBe(true);
+    const outlines = await call('export_lottie', { project, target: 'sequence', verify: false });
+    expect(outlines.data.text).toBe('outlines');
+    expect(outlines.warnings).toEqual(expect.arrayContaining([expect.stringMatching(/text slots need native text/)]));
+    const native = await call('export_lottie', { project, target: 'sequence', text: 'native', verifyFrames: 2, overwrite: true });
+    expect(native.ok, JSON.stringify(native.error)).toBe(true);
+    expect(native.data.text).toBe('native');
+    expect(native.data.fonts).toEqual([expect.objectContaining({ family: 'Poppins', style: 'Bold', file: 'Poppins-Bold.ttf', origin: 'built-in', layers: ['title'] })]);
+    expect(native.warnings).toEqual([expect.stringMatching(/the app must ship Poppins Bold \(Poppins-Bold.ttf\)/)]);
+    expect(native.data.validation.warningCount).toBe(0);
+    expect(native.data.verification.passed).toBe(true);
+    expect(native.data.verification.slots).toEqual([expect.objectContaining({ slot: 'headline', found: true, passed: true, changed: true })]);
   });
 });
