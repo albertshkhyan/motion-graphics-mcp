@@ -3,8 +3,8 @@
   "id": "character-from-phone",
   "name": "Character From Phone",
   "description": "",
-  "createdAt": "2026-12-07T19:38:40.807Z",
-  "updatedAt": "2026-12-07T19:38:40.824Z",
+  "createdAt": "2026-12-09T16:05:46.119Z",
+  "updatedAt": "2026-12-09T16:05:46.133Z",
   "revision": 5,
   "settings": {
     "defaultRenderer": "svg-raster"

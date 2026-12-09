@@ -1,7 +1,7 @@
 # Visual QA report: SVG Shape Morph
 
 - Target: `sequence`
-- Generated: 2026-12-07T19:38:59.890Z
+- Generated: 2026-12-09T16:06:00.467Z
 - Score: **99/100**
 - Errors: 0 · Warnings: 0 · Recommendations: 2
 
@@ -56,7 +56,7 @@ Idle spans (>1s without motion): 3.88–5.00s
     "pixelFormat": "yuv420p",
     "hasAlpha": false,
     "audioCodec": null,
-    "sizeBytes": 252401
+    "sizeBytes": 252400
   },
   "decodedFrames": 300,
   "expected": {

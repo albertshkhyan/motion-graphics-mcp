@@ -3,8 +3,8 @@
   "id": "logo-reveal",
   "name": "Logo Reveal",
   "description": "",
-  "createdAt": "2026-12-07T19:38:50.131Z",
-  "updatedAt": "2026-12-07T19:38:50.139Z",
+  "createdAt": "2026-12-09T16:05:53.376Z",
+  "updatedAt": "2026-12-09T16:05:53.383Z",
   "revision": 6,
   "settings": {
     "defaultRenderer": "svg-raster"
@@ -632,7 +632,7 @@
         "attribution": null,
         "url": null
       },
-      "createdAt": "2026-12-07T19:38:50.134Z",
+      "createdAt": "2026-12-09T16:05:53.379Z",
       "metadata": {}
     }
   ]
