@@ -1,0 +1,13 @@
+[
+  { "query": "Make a 5-second kinetic type intro that says \"Ideas in motion\" and render it.", "should_trigger": true, "reason": "Build, preview, critique and render loop." },
+  { "query": "Make the logo reveal feel less robotic.", "should_trigger": true, "reason": "Easing by behaviour and choreography." },
+  { "query": "The three cards all pop in at once, it looks cheap.", "should_trigger": true, "reason": "Stagger origin and focal element." },
+  { "query": "Sync the bars of this chart to the music track.", "should_trigger": true, "reason": "synchronize_audio recipe." },
+  { "query": "Morph the circle into a heart and back, looping.", "should_trigger": true, "reason": "morph_shape and loops." },
+  { "query": "Review this animation and tell me what to fix before I render.", "should_trigger": true, "reason": "critique_animation, validate_timeline, detect_clipping." },
+  { "query": "Make a character wave from inside a phone screen.", "should_trigger": true, "reason": "animate_character and its template." },
+  { "query": "Is this animation.json from LottieFiles valid?", "should_trigger": false, "reason": "Lottie file check: lottie-export." },
+  { "query": "Import this bodymovin JSON into a project.", "should_trigger": false, "reason": "import_lottie: lottie-export." },
+  { "query": "Write a React component with a CSS fade-in.", "should_trigger": false, "reason": "App code, not the motion-graphics-mcp server." },
+  { "query": "Explain Disney's twelve principles of animation.", "should_trigger": false, "reason": "Abstract theory with no project to build." }
+]

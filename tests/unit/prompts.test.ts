@@ -50,6 +50,26 @@ describe('skills', () => {
     }
     await client.close();
   });
+
+  it('ships trigger evals that never send one prompt to both skills', () => {
+    type Case = { query: string; should_trigger: boolean; reason: string };
+    const triggers = new Map<string, Set<string>>();
+    for (const name of ['motion-design', 'lottie-export']) {
+      const dir = path.join(SKILLS_DIR, name, 'evals');
+      expect(fs.existsSync(path.join(dir, 'output-rubric.md')), name).toBe(true);
+      const cases = JSON.parse(fs.readFileSync(path.join(dir, 'trigger-prompts.json'), 'utf8')) as Case[];
+      for (const c of cases) {
+        expect(Object.keys(c).sort(), name).toEqual(['query', 'reason', 'should_trigger']);
+        expect(typeof c.should_trigger, c.query).toBe('boolean');
+        expect(c.query.length * c.reason.length, c.query).toBeGreaterThan(0);
+      }
+      expect(new Set(cases.map((c) => c.query)).size, `${name}: duplicate queries`).toBe(cases.length);
+      expect(cases.some((c) => c.should_trigger) && cases.some((c) => !c.should_trigger), name).toBe(true);
+      for (const c of cases) if (c.should_trigger) triggers.set(c.query, new Set([...(triggers.get(c.query) ?? []), name]));
+    }
+    const both = [...triggers].filter(([, skills]) => skills.size > 1).map(([q]) => q);
+    expect(both).toEqual([]);
+  });
 });
 
 describe('prompts', () => {
