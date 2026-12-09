@@ -105,7 +105,7 @@ export function validateTimeline(project: Project): TimelineIssue[] {
 }
 
 /** The static value a slot target holds now, in comparable form, or a reason it cannot be a slot. */
-function slotTargetValue(layer: Layer, property: SlotProperty): { value: number[] } | { problem: string } {
+function slotTargetValue(layer: Layer, property: SlotProperty): { value: number[] | string } | { problem: string } {
   const paintValue = (paint: Paint | null | undefined, what: string) => {
     if (paint === null || paint === undefined) return { problem: `has no ${what}` };
     if (typeof paint !== 'string') return { problem: `has a gradient ${what}; only solid colours can be slots` };
@@ -130,6 +130,8 @@ function slotTargetValue(layer: Layer, property: SlotProperty): { value: number[
       return { value: [...layer.transform.position] };
     case 'transform.scale':
       return { value: [...layer.transform.scale] };
+    case 'text.content':
+      return layer.type === 'text' ? { value: layer.text.content } : { problem: `is a ${layer.type} layer, which has no text` };
   }
 }
 
@@ -148,7 +150,7 @@ export function checkSlots(comp: Composition): TimelineIssue[] {
     seenIds.add(slot.id);
     const kinds = new Set(slot.targets.map((t) => SLOT_PROPERTIES[t.property]));
     if (kinds.size > 1) err('slot-mixed-kinds', `Slot "${slot.id}" mixes ${[...kinds].join(' and ')} targets; one slot holds one kind of value`);
-    let first: { value: number[]; where: string } | null = null;
+    let first: { value: number[] | string; where: string } | null = null;
     for (const t of slot.targets) {
       const where = `${t.layerId} ${t.property}`;
       const key = `${t.layerId}\u0000${t.property}`;
@@ -170,9 +172,12 @@ export function checkSlots(comp: Composition): TimelineIssue[] {
         err('slot-bad-target', `Layer "${t.layerId}" ${v.problem}`);
         continue;
       }
+      const show = (x: number[] | string) => (typeof x === 'string' ? JSON.stringify(x) : x.join(', '));
+      const differs = (a: number[] | string, b: number[] | string) =>
+        typeof a === 'string' || typeof b === 'string' ? a !== b : a.length !== b.length || a.some((x, i) => Math.abs(x - b[i]!) > 1e-6);
       if (!first) first = { value: v.value, where };
-      else if (v.value.length !== first.value.length || v.value.some((x, i) => Math.abs(x - first!.value[i]!) > 1e-6)) {
-        err('slot-default-mismatch', `${where} (${v.value.join(', ')}) differs from ${first.where} (${first.value.join(', ')}); a slot has one default value`, `Give the targets of slot "${slot.id}" the same value first.`);
+      else if (differs(v.value, first.value)) {
+        err('slot-default-mismatch', `${where} (${show(v.value)}) differs from ${first.where} (${show(first.value)}); a slot has one default value`, `Give the targets of slot "${slot.id}" the same value first.`);
       }
       if (!['shape', 'text', 'group'].includes(layer.type)) issues.push({ severity: 'warning', code: 'slot-not-exported', location: loc, message: `Layer "${t.layerId}" is a ${layer.type} layer, which Lottie export leaves out; this target will not be in the file` });
       else if (!layer.visible) issues.push({ severity: 'warning', code: 'slot-not-exported', location: loc, message: `Layer "${t.layerId}" is hidden, so it is not exported; this target will not be in the file` });

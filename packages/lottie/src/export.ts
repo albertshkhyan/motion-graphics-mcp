@@ -1,4 +1,6 @@
+import path from 'node:path';
 import {
+  BUILTIN_FONT_DIR,
   createEngineContext,
   evaluateLayerProperty,
   parsePath,
@@ -7,6 +9,7 @@ import {
   rectPath,
   shapeToPath,
   textGlyphStates,
+  wrapText,
   type EngineContext,
   type Subpath,
 } from '@motion-graphics-mcp/animation-engine';
@@ -17,7 +20,8 @@ import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import { easingPieces } from './bezier-fit.js';
 import { lerpSubpaths, LINEAR_EASE, maxPointDelta, pathProperties, sameGeometry, structureKey, toLottieBezier, translateSubpaths, type PathKey } from './paths.js';
 import { asScalar, asVector, sampledProperty, splitColor, staticScalar, staticVector, vectorProperty, type BakedProperty, type PropertyContext, type Vec } from './props.js';
-import type { GradientFields, LottieAnimation, LottieLayer, LottieMask, LottieTransform, NullLayer, PrecompAsset, PrecompLayer, ScalarProperty, ShapeItem, ShapeLayer as LottieShapeLayer, ShapeProperty, VectorProperty } from './types.js';
+import { loadFont } from './fonts.js';
+import type { GradientFields, LottieAnimation, LottieFont, LottieLayer, LottieMask, LottieTransform, NullLayer, PrecompAsset, PrecompLayer, ScalarProperty, ShapeItem, ShapeLayer as LottieShapeLayer, ShapeProperty, TextAnimator, TextDocument, TextLayer as LottieTextLayer, VectorProperty } from './types.js';
 
 /** bodymovin version written to `v`; players use it to pick their parsing rules. */
 export const LOTTIE_VERSION = '5.12.0';
@@ -78,16 +82,34 @@ export interface LottieExportReport {
   approximated: ExportNote[];
   /** Slots written to the file, with their default values in Lottie units. */
   slots: ExportedSlot[];
+  /** How text was written: glyph outlines (default) or native text layers. */
+  text: 'outlines' | 'native';
+  /** Fonts of native text layers: the app must ship each file, or the player draws another font. */
+  fonts: ExportedFont[];
+}
+
+export interface ExportedFont {
+  /** `fName` in the file. */
+  name: string;
+  /** Family embedded in the font file, which players match. */
+  family: string;
+  style: string;
+  weight: number;
+  /** The font file: relative to the project for imported fonts, or the engine's built-in file. */
+  file: string;
+  origin: 'built-in' | 'project';
+  /** Text layers that use it. */
+  layers: string[];
 }
 
 export interface ExportedSlot {
   id: string;
   label: string;
   kind: SlotKind;
-  /** Lottie value type: which Skottie setter changes it (setColorSlot, setScalarSlot, setVec2Slot). */
-  type: 'color' | 'scalar' | 'vec2';
-  /** Default in Lottie units: colour [r, g, b, 1] in 0..1, opacity 0..100, scale in percent, degrees, pixels. */
-  default: number | number[];
+  /** Lottie value type: which Skottie setter changes it (setColorSlot, setScalarSlot, setVec2Slot, setTextSlot). */
+  type: 'color' | 'scalar' | 'vec2' | 'text';
+  /** Default in Lottie units: colour [r, g, b, 1] in 0..1, opacity 0..100, scale in percent, degrees, pixels; text: the string. */
+  default: number | number[] | string;
   /** Properties in the file that carry the slot id. */
   properties: number;
   targets: SlotTarget[];
@@ -114,6 +136,8 @@ const BLEND: Record<string, number> = {
 };
 
 const LINE_CAP = { butt: 1, round: 2, square: 3 } as const;
+/** Font style names by CSS weight, as `fStyle` (players read the weight from it). */
+const WEIGHT_STYLES: Record<number, string> = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
 const LINE_JOIN = { miter: 1, round: 2, bevel: 3 } as const;
 
 const PRIMITIVE_PARAMS: Record<string, string[]> = {
@@ -219,14 +243,18 @@ class LottieExporter {
   private assetIds = new Set<string>();
   /** Slot of each target, keyed by layer id and property. */
   private slotOf = new Map<string, Slot>();
-  /** Value written for each slot that some exported property uses. */
-  private slotUses = new Map<string, { value: number | number[] }>();
+  /** Value written for each slot that some exported property uses (and, for text, the slot table's text document). */
+  private slotUses = new Map<string, { value: number | number[] | string; table?: unknown }>();
+  /** Fonts of native text layers, by `fName`. */
+  private fonts = new Map<string, LottieFont & { report: ExportedFont }>();
 
   constructor(
     readonly project: Project,
     readonly engine: EngineContext,
     readonly comp: Composition,
     readonly duration: number,
+    readonly projectDir: string,
+    readonly textMode: 'outlines' | 'native' = 'outlines',
   ) {
     this.fps = comp.fps;
     this.op = frameCount(duration, comp.fps);
@@ -490,8 +518,113 @@ class LottieExporter {
     return { ty: 4, nm: layer.name, ind, ...this.timing(layer), ks: this.transform(layer), shapes: this.paintGroups(layer, shapes, fill, stroke, subpaths) };
   }
 
-  /** Text becomes glyph outlines; text animators become per-glyph transforms sampled per frame. */
-  private textLayer(layer: TextLayer, ind: number): LottieShapeLayer | null {
+  /**
+   * Why a text layer cannot be native text in Lottie, or null when it can. Native text draws the same
+   * glyphs, but only static, solid, untrimmed styling survives, and Skottie spaces letters like the
+   * engine only on left-aligned text.
+   */
+  private nativeTextBlocker(layer: TextLayer): string | null {
+    if (layer.animators.length) return 'it has text animators';
+    if (animated(layer.tracks['text.fontSize']) || animated(layer.tracks['text.letterSpacing'])) return 'its font size or letter spacing is animated';
+    if (layer.text.letterSpacing !== 0 && layer.text.align !== 'left') return 'letter spacing on centred or right-aligned text does not match in Skottie';
+    const solid = (paint: Paint | null | undefined, property: string, what: string): string | null => {
+      if (animated(layer.tracks[property])) return `its ${what} colour is animated`;
+      if (paint === null || paint === undefined) return null;
+      if (typeof paint !== 'string') return `its ${what} is a gradient`;
+      if (parseColor(paint)[3] < 1) return `its ${what} is semi-transparent`;
+      return null;
+    };
+    const fill = solid(layer.fill, 'fill', 'fill');
+    if (fill) return fill;
+    const st = layer.stroke;
+    if (st) {
+      const stroke = solid(st.paint, 'stroke.paint', 'stroke');
+      if (stroke) return stroke;
+      if (animated(layer.tracks['stroke.width'])) return 'its stroke width is animated';
+      if (st.dash?.length) return 'its stroke is dashed';
+      if (st.trimStart > 0 || st.trimEnd < 1 || animated(layer.tracks['stroke.trimStart']) || animated(layer.tracks['stroke.trimEnd'])) return 'its stroke is trimmed';
+    }
+    for (const property of ['fill', 'stroke.paint', 'stroke.width'] as const) {
+      const slot = this.slotOf.get(`${layer.id}\u0000${property}`);
+      if (slot) return `its ${property} is a target of slot "${slot.id}", and native text colours and widths cannot be slots`;
+    }
+    return null;
+  }
+
+  /** The `fonts.list` entry for the font the engine draws a text layer with. */
+  private fontFor(layer: TextLayer): { entry: LottieFont; font: ReturnType<EngineContext['fonts']['resolve']>['font'] } {
+    const resolved = this.engine.fonts.resolve(layer.text.fontFamily, layer.text.fontWeight);
+    if (resolved.substituted) this.approx(layer, 'text-font-substituted', `Font "${layer.text.fontFamily}" is not in the project; the file names ${resolved.family}, which the engine draws instead.`);
+    const info = loadFont(resolved.file, 'project');
+    const style = WEIGHT_STYLES[Math.round(info.weight / 100) * 100] ?? 'Regular';
+    const name = `${info.family.replace(/[^A-Za-z0-9]+/g, '')}-${style}`;
+    let entry = this.fonts.get(name);
+    if (!entry) {
+      const builtIn = path.resolve(resolved.file).startsWith(path.resolve(BUILTIN_FONT_DIR));
+      const file = builtIn ? path.basename(resolved.file) : path.relative(this.projectDir, resolved.file).split(path.sep).join('/');
+      const ascent = r4((resolved.font.ascender / resolved.font.unitsPerEm) * 100);
+      entry = { fName: name, fFamily: info.family, fStyle: style, ascent, report: { name, family: info.family, style, weight: info.weight, file, origin: builtIn ? 'built-in' : 'project', layers: [] } };
+      this.fonts.set(name, entry);
+    }
+    if (!entry.report.layers.includes(layer.id)) entry.report.layers.push(layer.id);
+    const { report: _r, ...lottie } = entry;
+    return { entry: lottie, font: resolved.font };
+  }
+
+  /**
+   * Native text (ty 5): the same font, size, line height, alignment, box width, fill and stroke. The
+   * layer's origin is moved to the first baseline, where Lottie puts point text; box text gets a box
+   * whose top sits the font's ascent above that baseline, as players place it.
+   */
+  private nativeTextLayer(layer: TextLayer, ind: number): LottieTextLayer {
+    const style = layer.text;
+    const { entry, font } = this.fontFor(layer);
+    // Write the lines as the engine draws them: its own line breaks (players wrap a little differently),
+    // runs of spaces as one, no spaces at line ends.
+    const wrapped = wrapText(this.engine.fonts, style).map((words) => words.join(' '));
+    const content = wrapped.join('\n');
+    const unwrapped = style.content.split('\n').map((line) => line.split(/ +/).filter(Boolean).join(' ')).join('\n');
+    const s = style.fontSize;
+    const lh = s * style.lineHeight;
+    const lines = wrapped.length;
+    const scale = s / font.unitsPerEm;
+    // The engine's first baseline, relative to the layer origin (it centres the block on y = 0).
+    const baseline = -(lh * lines) / 2 + lh / 2 + ((font.ascender + font.descender) / 2) * scale;
+    const doc: TextDocument = { s: r4(s), f: entry.fName, t: content.replace(/\n/g, '\r'), j: style.align === 'right' ? 1 : style.align === 'center' ? 2 : 0, tr: 0, lh: r4(lh), ls: 0 };
+    if (typeof layer.fill === 'string') doc.fc = colorVec(layer.fill).slice(0, 3).map(r4);
+    if (layer.stroke && layer.stroke.width > 0 && typeof layer.stroke.paint === 'string') {
+      doc.sc = colorVec(layer.stroke.paint).slice(0, 3).map(r4);
+      doc.sw = r4(layer.stroke.width);
+      doc.of = true;
+    }
+    if (style.maxWidth) {
+      // A little wider than the engine's width, so the player keeps the engine's breaks; new text (a slot) wraps in it.
+      const w = style.maxWidth + 2 * ((font.charToGlyph(' ').advanceWidth ?? font.unitsPerEm * 0.25) * scale);
+      doc.sz = [r4(w), r4(lh * lines + 2 * s)];
+      doc.ps = [r4(style.align === 'center' ? -w / 2 : style.align === 'right' ? -w : 0), r4((-entry.ascent / 100) * s)];
+    }
+    const animators: TextAnimator[] = [];
+    if (style.letterSpacing !== 0) {
+      // Skottie ignores the document's tracking; a tracking animator in pixels over every character matches the engine.
+      animators.push({ nm: 'Letter spacing', s: { t: 0, xe: staticScalar(0), ne: staticScalar(0), a: staticScalar(100), b: 1, rn: 0, sh: 1, s: staticScalar(0), e: staticScalar(100), r: 1 }, a: { t: staticScalar(r4(style.letterSpacing)) } });
+    }
+    const d: LottieTextLayer['t']['d'] = { k: [{ s: doc, t: 0 }] };
+    const slot = this.slotOf.get(`${layer.id}\u0000text.content`);
+    if (slot) {
+      d.sid = slot.id;
+      if (!this.slotUses.has(slot.id)) this.slotUses.set(slot.id, { value: unwrapped, table: { k: [{ s: structuredClone(doc), t: 0 }] } });
+      else if (this.slotUses.get(slot.id)!.value !== unwrapped) this.approx(layer, 'slot-default', `The text of this layer differs from slot "${slot.id}"'s default; players with slots draw the default.`);
+    }
+    return { ty: 5, nm: layer.name, ind, ...this.timing(layer), ks: this.transform(layer, [0, -baseline]), t: { d, p: {}, m: { g: 1, a: { a: 0, k: [0, 0] } }, a: animators } };
+  }
+
+  /** Text becomes glyph outlines (or, with text: "native", native text layers where it can); text animators become per-glyph transforms sampled per frame. */
+  private textLayer(layer: TextLayer, ind: number): LottieShapeLayer | LottieTextLayer | null {
+    if (this.textMode === 'native') {
+      const blocker = this.nativeTextBlocker(layer);
+      if (!blocker) return this.nativeTextLayer(layer, ind);
+      this.approx(layer, 'text-outlines', `Written as glyph outlines, not native text: ${blocker}.`);
+    }
     if (animated(layer.tracks['text.fontSize']) || animated(layer.tracks['text.letterSpacing'])) {
       this.omit(layer, 'layer', 'text-layout-animation', 'Animated font size or letter spacing changes the glyph layout every frame; Lottie export does not support it yet.');
       return null;
@@ -727,6 +860,7 @@ class LottieExporter {
       layers,
     };
     if (comp.markers.length) animation.markers = comp.markers.map((m) => ({ tm: r4(m.time * this.fps), cm: m.label || m.id, dr: 0 }));
+    if (this.fonts.size) animation.fonts = { list: [...this.fonts.values()].map(({ report: _r, ...f }) => f) };
     const slots: ExportedSlot[] = [];
     // Count slot ids as the file will hold them: one shared paint item is written once per glyph or group.
     const sidCount = new Map<string, number>();
@@ -737,12 +871,13 @@ class LottieExporter {
     if (this.slotUses.size) count([layers, this.assets]);
     for (const slot of comp.slots) {
       const use = this.slotUses.get(slot.id);
+      const kind = SLOT_PROPERTIES[slot.targets[0]!.property];
       if (!use) {
-        this.omit(null, 'composition', 'slot', `Slot "${slot.id}" drives no exported property (its targets are hidden or not exported), so it is left out of the file.`);
+        const why = kind === 'text' && this.textMode === 'outlines' ? 'text slots need native text (export with text: "native")' : kind === 'text' ? 'its text layers are written as glyph outlines (see text-outlines), hidden or not exported' : 'its targets are hidden or not exported';
+        this.omit(null, 'composition', 'slot', `Slot "${slot.id}" drives no exported property (${why}), so it is left out of the file.`);
         continue;
       }
-      const kind = SLOT_PROPERTIES[slot.targets[0]!.property];
-      (animation.slots ??= {})[slot.id] = { p: { a: 0, k: use.value } };
+      (animation.slots ??= {})[slot.id] = { p: (use.table ?? { a: 0, k: use.value }) as never };
       slots.push({ id: slot.id, label: slot.label, kind, type: SLOT_VALUE_TYPES[kind], default: use.value, properties: sidCount.get(slot.id) ?? 0, targets: slot.targets });
     }
     return {
@@ -761,6 +896,8 @@ class LottieExporter {
         omitted: this.omitted,
         approximated: this.approximated,
         slots,
+        text: this.textMode,
+        fonts: [...this.fonts.values()].map((f) => f.report),
       },
     };
   }
@@ -770,9 +907,9 @@ class LottieExporter {
  * Convert one composition (or a single-scene sequence) to Lottie JSON. Whatever cannot be expressed
  * is listed in the report (omitted or approximated); nothing is dropped silently.
  */
-export function exportLottie(project: Project, projectDir: string, options: { target?: string } = {}): LottieExportResult {
+export function exportLottie(project: Project, projectDir: string, options: { target?: string; text?: 'outlines' | 'native' } = {}): LottieExportResult {
   const target = options.target ?? 'sequence';
   const { composition, duration } = resolveLottieTarget(project, target);
   const engine = createEngineContext(project, projectDir);
-  return new LottieExporter(project, engine, composition, duration).run(target);
+  return new LottieExporter(project, engine, composition, duration, projectDir, options.text ?? 'outlines').run(target);
 }

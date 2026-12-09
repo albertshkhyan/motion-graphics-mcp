@@ -145,7 +145,7 @@ Clients put every tool's name, description and input schema into the model's con
 | `assets` | 4 | 800 | Import, list, procedural generation, licences |
 | `render` | 7 | 1,700 | Preview, render, progress, contact sheets, export |
 | `qa` | 10 | 1,800 | Single-frame render and capture, comparison, validation, motion analysis, critique, reports |
-| `lottie` | 6 | 2,100 | Lottie export with schema check and Skottie comparison, slots (runtime-editable values), import, validation, preview, fonts for text layers |
+| `lottie` | 6 | 2,300 | Lottie export with schema check and Skottie comparison, native text, slots (runtime-editable values), import, validation, preview, fonts for text layers |
 | `utilities` | 8 | 1,000 | Renderers, capabilities, presets, dependencies, compatibility |
 
 For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.
@@ -272,7 +272,7 @@ A rigged vector character with the actions blink, wave, idle, jump, look, emerge
 | Transforms, parenting, in/out points | Layer transforms; every parent becomes a null layer |
 | Groups, group clip and opacity | Precompositions, with a mask for the clip |
 | Track mattes (alpha, luma, inverted) and blend modes | `tt`/`td` mattes placed directly above their target |
-| Text and text animators | Glyph outlines (no fonts needed on device); animators become per-glyph transforms |
+| Text and text animators | Glyph outlines by default (no fonts needed on device); animators become per-glyph transforms. With `text: "native"`, static text is written as Lottie text layers, so the app can change it through a `text.content` slot; the report lists the font files the app must ship |
 | Camera, motion paths, loops, wiggle/oscillate | Camera precomp; the rest sampled per frame |
 | Easings | Cubic-bezier keyframes fitted within a set tolerance; springs, elastic and back easings take a few pieces; bounce and colour blending are sampled per frame |
 
@@ -297,7 +297,7 @@ A rigged vector character with the actions blink, wave, idle, jump, look, emerge
 | Masks (add, subtract, intersect, inverted) and track mattes (alpha, luma, inverted) | Matte layers |
 | Precompositions (time offset and stretch), solids, images (embedded or next to the file), blend modes, markers | Compositions and composition layers, rectangles, image assets, blend modes, markers |
 | Text: font, size, line height, alignment, text boxes, fill and stroke, all caps, text that changes over time | Editable text layers, one per text document, with the first baseline where the file puts it. Font files passed in `fonts` become font assets; a missing family keeps its name and is drawn with Poppins |
-| Slots | Slots of the main composition, when they drive fills, stroke colour or width, opacity, position, scale or rotation; others keep their value |
+| Slots | Slots of the main composition, when they drive fills, stroke colour or width, opacity, position, scale, rotation or static text; others keep their value |
 
 **Not imported** (listed per layer in the report): text animators and text on a path, effects, layer styles, repeaters, merge paths and other shape modifiers, expressions, time remapping, 3D and skew. Colours of files older than Bodymovin 4.1.9 (stored as 0–255) are read the way lottie-web reads them. Colours, per-dimension easing and paths under animated group transforms have no exact SceneSpec equivalent, so they are sampled once per frame and listed. Text tracking is imported as After Effects shows it, but Skottie ignores tracking, so verification differs on such text (the report says so).
 

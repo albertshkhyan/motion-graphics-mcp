@@ -138,7 +138,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
   T({
     name: 'set_slot',
     title: 'Set slot',
-    description: `Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position or transform.scale. The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.`,
+    description: `Make a value editable at runtime in the exported Lottie file (a Lottie slot), so an app can change it without a new file: a brand colour, an opacity, a position. One slot drives one or more properties of the same kind: fill or stroke.paint (solid colours), opacity, stroke.width, transform.rotation, transform.position, transform.scale, or text.content (the string of a text layer; exported only with export_lottie text: "native"). The targets must not be animated and must hold the same value now (it becomes the default). Creates the slot, or replaces the one with the same id. export_lottie writes each target with the slot id and its value, so players without slot support draw the default, and checks each slot by changing it in Skottie. Checked in Skottie only; test other players before relying on them.`,
     input: {
       project: projectArg,
       compositionId: compositionArg,
@@ -178,7 +178,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
     name: 'export_lottie',
     title: 'Export Lottie',
     description:
-      'Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-web, lottie-ios/android, lottie-react-native and Skottie. Exports shapes, paths and morphs, fills, strokes, gradients, trim paths, dashes, transforms and parenting, groups (with clip and opacity), track mattes (alpha/luma, inverted), blend modes, text as glyph outlines (text animators included), camera, motion paths, loops and modifiers. Easings become cubic-bezier keyframes within a measured tolerance; what has no Lottie equivalent (springs that need too many pieces, bounce, colour blending, loops) is sampled per frame. Images, video, particles, nested compositions, effects (blur, shadow, glow) and motion blur are not exported: the report lists every omission per layer. The file is checked against the official Lottie schema, and with verify (default) frames are rendered with Skottie and compared with the engine; the worst frame comes back as an image (reference | Lottie | difference).',
+      'Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-web, lottie-ios/android, lottie-react-native and Skottie. Exports shapes, paths and morphs, fills, strokes, gradients, trim paths, dashes, transforms and parenting, groups (with clip and opacity), track mattes (alpha/luma, inverted), blend modes, text (as glyph outlines by default, text animators included; or, with text: "native", as native text layers that need the fonts shipped with the app), camera, motion paths, loops and modifiers. Easings become cubic-bezier keyframes within a measured tolerance; what has no Lottie equivalent (springs that need too many pieces, bounce, colour blending, loops) is sampled per frame. Images, video, particles, nested compositions, effects (blur, shadow, glow) and motion blur are not exported: the report lists every omission per layer. The file is checked against the official Lottie schema, and with verify (default) frames are rendered with Skottie and compared with the engine; the worst frame comes back as an image (reference | Lottie | difference).',
     input: {
       project: projectArg,
       target: targetArg.describe('Composition id, or "sequence" when the project has a single scene'),
@@ -187,11 +187,15 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       verify: z.boolean().default(true).describe('Render frames with Skottie and compare them with the engine'),
       verifyFrames: z.number().int().min(1).max(60).default(8).describe('Frames compared, spread evenly over the animation'),
       pretty: z.boolean().default(false).describe('Indent the JSON (larger file)'),
+      text: z
+        .enum(['outlines', 'native'])
+        .default('outlines')
+        .describe('outlines (default): text becomes glyph shapes, self-contained. native: text layers stay text (smaller, editable at runtime with text slots), but the app must ship the font files listed in the report, and the file uses the text layer extension outside Lottie 1.0. Layers native text cannot express (text animators, gradients, trims, animated size or spacing, letter spacing on centred or right-aligned text) fall back to outlines, each with the reason'),
     },
     annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
-      const { animation, report } = exportLottie(project, dir, { target: a.target });
+      const { animation, report } = exportLottie(project, dir, { target: a.target, text: a.text });
       const validation = validateLottie(animation);
       const name = `${a.target === 'sequence' ? report.composition : a.target}-r${project.revision}.json`;
       const file = s.outputPath(a.output, path.join(dir, 'exports', name), a.overwrite);
@@ -201,6 +205,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       if (!validation.valid) warnings.push(`The file has ${validation.errors.length} schema error(s); some players may reject it.`);
       for (const o of report.omitted) warnings.push(`Not exported${o.layerId ? ` (${o.layerId})` : ''}: ${o.detail}`);
       for (const o of report.approximated) warnings.push(`Approximated${o.layerId ? ` (${o.layerId})` : ''}: ${o.detail}`);
+      if (report.fonts.length) warnings.push(`Native text: the app must ship ${report.fonts.map((f) => `${f.family} ${f.style} (${f.file})`).join(', ')}; without them players draw another font or no text.`);
       let verification: Record<string, unknown> | null = null;
       const images: Array<{ data: Buffer; mime: 'image/png' }> = [];
       if (a.verify) {
@@ -223,7 +228,7 @@ export function registerLottieTools(server: McpServer, session: Session): void {
       }
       const omittedLayers = report.omitted.filter((o) => o.scope === 'layer').length;
       return {
-        summary: `Lottie ${report.width}x${report.height} @${report.fps}fps, ${report.frames} frames, ${(text.length / 1024).toFixed(1)} KB → ${file}${report.slots.length ? `, ${report.slots.length} slot(s)` : ''}${omittedLayers ? ` (${omittedLayers} layer(s) omitted)` : ''}`,
+        summary: `Lottie ${report.width}x${report.height} @${report.fps}fps, ${report.frames} frames, ${(text.length / 1024).toFixed(1)} KB → ${file}${report.slots.length ? `, ${report.slots.length} slot(s)` : ''}${report.fonts.length ? `, native text in ${report.fonts.length} font(s)` : ''}${omittedLayers ? ` (${omittedLayers} layer(s) omitted)` : ''}`,
         data: {
           file,
           bytes: text.length,
@@ -239,6 +244,8 @@ export function registerLottieTools(server: McpServer, session: Session): void {
           approximated: report.approximated,
           sampled: sampledSummary(report.sampled),
           slots: report.slots,
+          text: report.text,
+          ...(report.fonts.length ? { fonts: report.fonts } : {}),
           validation: validationSummary(validation),
           verification,
         },

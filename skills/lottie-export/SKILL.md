@@ -35,7 +35,7 @@ Exported exactly:
 - blend modes;
 - the 2D camera;
 - motion paths with auto-orient;
-- text, as glyph outlines (no fonts needed on the device), including `animate_text` animators;
+- text, as glyph outlines by default (no fonts needed on the device), including `animate_text` animators, or as native text layers (see [Native text](#native-text));
 - markers (use them for segments the app plays, such as `intro`, `loop`, `outro`).
 
 Not exported, and listed in the report per layer:
@@ -89,6 +89,27 @@ Options:
 - `verify` is on by default. Keep it on.
 - `verifyFrames` defaults to 8. Raise it, up to 60, for long or fast animations.
 - `pretty` indents the JSON, for reading only.
+- `text` is `"outlines"` (the default) or `"native"`; see below.
+
+## Native text
+
+Outlines draw the same everywhere and need no fonts, but the app can't change the words. When it must (a user name, a price, a translated label), export with `text: "native"`:
+
+```
+export_lottie { project, target: "<compositionId>", text: "native" }
+```
+
+- **The app must ship the fonts.** The report's `fonts` lists each font the text uses: `name` (the `fName` players look up), `family`, `style`, `file` (a built-in font's name, or a path in the project) and the `layers` that use it. Give the developer that list; a player without the font draws the text in another one, or not at all.
+- **Some text stays outlines**, with an `approximated` entry `text-outlines` that says why: text animators, animated font size or letter spacing, letter spacing on centred or right-aligned text, a gradient, semi-transparent or animated fill or stroke, an animated stroke width, dashes or trim, or a fill/stroke slot on the layer. Tell the user which layers can't be changed at runtime.
+- **Wrapped text** (`maxWidth`) is written with the engine's line breaks and a box a little wider, so it wraps the same in players. A string the app sets later wraps in that box, by the player's rules.
+
+To let the app change the words, add a text slot (native export only; an outline export leaves it out with a reason):
+
+```
+set_slot { project, id: "userName", targets: [{ layerId: "greeting", property: "text.content" }] }
+```
+
+Its `type` is `text` and its `default` is the current string. With `verify`, the slot is checked by drawing the file with a different string in its slots table, because Skottie's runtime text setter (canvaskit 0.42) stores the value without redrawing. Test the app's own player before promising runtime text there.
 
 ## Values the app can change (slots)
 
@@ -98,10 +119,10 @@ When the app needs to change something at runtime (a brand colour, a theme accen
 set_slot { project, id: "brand", label: "Brand colour", targets: [{ layerId: "logo", property: "fill" }, { layerId: "title", property: "fill" }] }
 ```
 
-- **Properties:** `fill` and `stroke.paint` (solid colours), `opacity`, `stroke.width`, `transform.rotation`, `transform.position`, `transform.scale`.
+- **Properties:** `fill` and `stroke.paint` (solid colours), `opacity`, `stroke.width`, `transform.rotation`, `transform.position`, `transform.scale`, and `text.content` (with native text only).
 - **One slot is one value.** Its targets must be the same kind of property, hold the same value now (that becomes the default), and not be animated. `set_slot` refuses anything else and says why.
 - **The id is what app developers type**, so choose it like an API name: `brand`, `accentColor`, `badgeOpacity`.
-- **Values are in Lottie units:** colours `[r, g, b, 1]` in 0–1 (a paint's alpha stays its own opacity), opacity 0–100, scale in percent, rotation in degrees, positions in pixels. The report's `slots` lists each slot's `type` (`color`, `scalar` or `vec2`) and `default`: tell the developer both.
+- **Values are in Lottie units:** colours `[r, g, b, 1]` in 0–1 (a paint's alpha stays its own opacity), opacity 0–100, scale in percent, rotation in degrees, positions in pixels. The report's `slots` lists each slot's `type` (`color`, `scalar`, `vec2` or `text`) and `default`: tell the developer both.
 
 The file keeps every target's value inline as well, so a player without slot support draws the defaults. With `verify` on, `export_lottie` also sets each slot to a different value in Skottie and on its targets in a copy of the project, and compares one frame (`verification.slots`). `changed: false` means that frame didn't show the target, so the check proved nothing.
 
@@ -158,7 +179,7 @@ Reading an import:
 - `approximated` lists simplifications (3D flattened, skew dropped, feathered masks drawn hard, time remapping dropped). A "0-255 colours" note means an old Bodymovin file: colours are read as lottie-web shows them, and verification compares against a copy with scaled colours, because Skottie draws them white.
 - `sampled` lists properties stored once per frame instead of as the file's keyframes (colours, per-dimension easing, paths under animated groups). They look the same but are harder to retime: re-key them with `animate_property` if the user wants to change their timing.
 - Images embedded in the file, or stored next to it inside the workspace, become image assets.
-- `slots` lists the file's slots. Every slotted property is imported with the slot's value, which is what players draw. A slot stays editable (`editable: true`: it becomes a slot of the main composition, and `export_lottie` writes it back under the same id) when every property using it is a fill, a stroke colour or width, an opacity, a position, a scale or a rotation in the main composition, and it is not animated. Otherwise it keeps its value only, and `reason` says why: for example a gradient, a text or image slot, a slot inside a precomposition, or an id with spaces. Tell the user which slots the app can no longer change after a round trip. With `verify`, each editable slot is also changed in Skottie and on its targets, and compared (`verification.slots`).
+- `slots` lists the file's slots. Every slotted property is imported with the slot's value, which is what players draw. A slot stays editable (`editable: true`: it becomes a slot of the main composition, and `export_lottie` writes it back under the same id) when every property using it is a fill, a stroke colour or width, an opacity, a position, a scale, a rotation or the text of a text layer whose text doesn't change over time, in the main composition, and it is not animated. Otherwise it keeps its value only, and `reason` says why: for example a gradient, an image slot, a slot inside a precomposition, or an id with spaces. Tell the user which slots the app can no longer change after a round trip. With `verify`, each editable slot is also changed in Skottie and on its targets, and compared (`verification.slots`).
 
 Limits:
 

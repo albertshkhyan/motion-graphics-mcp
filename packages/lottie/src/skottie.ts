@@ -107,8 +107,15 @@ export class SkottiePlayer {
     return { color: info.colorSlotIDs, scalar: info.scalarSlotIDs, vec2: info.vec2SlotIDs, image: info.imageSlotIDs, text: info.textSlotIDs };
   }
 
-  /** Change a slot's value, as an app would. Colours are [r, g, b] or [r, g, b, a] in 0..1. False when the file has no such slot. */
-  setSlot(type: 'color' | 'scalar' | 'vec2', id: string, value: number | number[]): boolean {
+  /** Change a slot's value, as an app would. Colours are [r, g, b] or [r, g, b, a] in 0..1; text is the string. False when the file has no such slot. */
+  setSlot(type: 'color' | 'scalar' | 'vec2' | 'text', id: string, value: number | number[] | string): boolean {
+    if (type === 'text') {
+      // Keep the document's font, size and layout; change only the string. Note: canvaskit 0.42 stores the new
+      // value but does not redraw with it; a text slot given in the file's slots table is drawn.
+      const current = this.anim.getTextSlot(id);
+      if (!current) return false;
+      return this.anim.setTextSlot(id, { ...current, text: String(value) });
+    }
     if (type === 'scalar') return this.anim.setScalarSlot(id, value as number);
     const v = value as number[];
     if (type === 'vec2') return this.anim.setVec2Slot(id, [v[0]!, v[1]!]);

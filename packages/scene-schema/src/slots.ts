@@ -13,19 +13,22 @@ export const SLOT_PROPERTIES = {
   'transform.rotation': 'rotation',
   'transform.position': 'position',
   'transform.scale': 'scale',
+  /** The string a text layer shows. Exported only as native text (export_lottie text: "native"). */
+  'text.content': 'text',
 } as const;
 
 export type SlotProperty = keyof typeof SLOT_PROPERTIES;
 export type SlotKind = (typeof SLOT_PROPERTIES)[SlotProperty];
 
 /** The Lottie value type of each slot kind (and the Skottie setter that changes it). */
-export const SLOT_VALUE_TYPES: Record<SlotKind, 'color' | 'scalar' | 'vec2'> = {
+export const SLOT_VALUE_TYPES: Record<SlotKind, 'color' | 'scalar' | 'vec2' | 'text'> = {
   color: 'color',
   opacity: 'scalar',
   strokeWidth: 'scalar',
   rotation: 'scalar',
   position: 'vec2',
   scale: 'vec2',
+  text: 'text',
 };
 
 export const SlotTargetSchema = z.object({

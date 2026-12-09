@@ -144,7 +144,7 @@ export async function verifyLottie(input: { project: Project; projectDir: string
 export interface SlotProbe {
   slot: string;
   /** The value set in Skottie (Lottie units) and, converted, on every target in a copy of the project. */
-  probe: number | number[];
+  probe: number | number[] | string;
   frame: number;
   /** False when Skottie found no slot of that id and type in the file. */
   found: boolean;
@@ -159,8 +159,13 @@ export interface SlotProbe {
 const PROBE_COLORS: number[][] = [[1, 0, 1], [0, 1, 0], [1, 0, 0], [0, 0, 1], [1, 1, 0], [0, 1, 1]];
 
 /** A value clearly different from the default, so that a slot wired to the wrong property shows. */
-export function slotProbeValue(kind: ExportedSlot['kind'], value: number | number[]): number | number[] {
-  const v = Array.isArray(value) ? value : [value];
+export function slotProbeValue(kind: ExportedSlot['kind'], value: number | number[] | string): number | number[] | string {
+  if (kind === 'text') {
+    // Each word reversed: other glyph positions, but nearly the same word widths, so text in a box wraps the same way.
+    const text = String(value);
+    return text.trim() ? text.split('\n').map((line) => line.split(' ').map((w) => [...w].reverse().join('')).join(' ')).join('\n') : 'Probe';
+  }
+  const v = Array.isArray(value) ? value : [Number(value)];
   switch (kind) {
     case 'color': {
       const far = [...PROBE_COLORS].sort((a, b) => b.reduce((s, x, i) => s + Math.abs(x - v[i]!), 0) - a.reduce((s, x, i) => s + Math.abs(x - v[i]!), 0))[0]!;
@@ -177,11 +182,23 @@ export function slotProbeValue(kind: ExportedSlot['kind'], value: number | numbe
     case 'scale':
       return v.map((x) => (x === 0 ? 50 : x * 0.7));
   }
+  return value;
+}
+
+/** A copy of the file whose text slot holds `text` (every document of the slot). */
+function withTextSlot(animation: unknown, id: string, text: string): unknown {
+  const copy = structuredClone(animation) as { slots?: Record<string, { p?: { k?: Array<{ s?: { t?: string } }> } }> };
+  for (const key of copy.slots?.[id]?.p?.k ?? []) if (key.s) key.s.t = text.replace(/\n/g, '\r');
+  return copy;
 }
 
 /** Set a slot's probe value (Lottie units) on one target layer, in engine units. */
-function applyProbe(layer: Layer, property: SlotProperty, kind: ExportedSlot['kind'], probe: number | number[]): void {
-  const v = Array.isArray(probe) ? probe : [probe];
+function applyProbe(layer: Layer, property: SlotProperty, kind: ExportedSlot['kind'], probe: number | number[] | string): void {
+  if (kind === 'text') {
+    if (layer.type === 'text') layer.text.content = String(probe);
+    return;
+  }
+  const v = Array.isArray(probe) ? probe : [Number(probe)];
   switch (kind) {
     case 'color': {
       if (layer.type !== 'shape' && layer.type !== 'text') return;
@@ -244,16 +261,19 @@ export async function probeSlots(input: { project: Project; projectDir: string; 
     const to = first?.outPoint ?? input.frames / input.fps;
     const frame = Math.min(input.frames - 1, Math.max(0, Math.floor(((from + to) / 2) * input.fps)));
     let found = false;
+    // Skottie (canvaskit 0.42) applies text slots given with the file but does not redraw after setTextSlot,
+    // so a text probe goes into the slots table, as an app or a theme supplies it at load.
+    const animation = slot.type === 'text' ? withTextSlot(input.animation, slot.id, String(probe)) : input.animation;
     const cmp = await compareWithSkottie({
       project: copy,
       projectDir: input.projectDir,
       compositionId: input.compositionId,
-      animation: input.animation,
+      animation,
       fps: input.fps,
       frames: [frame],
       fonts,
       prepare: (player) => {
-        found = player.setSlot(slot.type, slot.id, probe);
+        found = slot.type === 'text' ? player.slotIds().text.includes(slot.id) : player.setSlot(slot.type, slot.id, probe as number | number[]);
       },
     });
     const request = { projectDir: input.projectDir, target: input.compositionId, time: frame / input.fps, fps: input.fps, motionBlur: false };
