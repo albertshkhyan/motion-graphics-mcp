@@ -24,6 +24,8 @@ interface InternalJob extends RenderJob {
   resolveDone: () => void;
 }
 
+const FINISHED: ReadonlySet<JobStatus> = new Set(['completed', 'failed', 'cancelled']);
+
 /** In-process render queue with cancellation and bounded concurrency. */
 export class RenderJobManager {
   private jobs = new Map<string, InternalJob>();
@@ -32,6 +34,8 @@ export class RenderJobManager {
   constructor(
     private logger: Logger,
     private maxConcurrent: number,
+    /** Finished jobs kept for get_render_progress; older ones are dropped so a long session cannot grow without bound. */
+    private maxFinished = 100,
   ) {}
 
   start<R>(label: string, projectDir: string, run: (signal: AbortSignal, onProgress: (p: RenderProgress) => void) => Promise<R>): RenderJob<R> {
@@ -83,8 +87,21 @@ export class RenderJobManager {
           job.finishedAt = new Date().toISOString();
           this.running--;
           job.resolveDone();
+          this.prune();
           this.pump();
         });
+    }
+  }
+
+  /** Drop the oldest finished jobs beyond maxFinished. Queued and running jobs are never dropped. */
+  private prune(): void {
+    let excess = [...this.jobs.values()].filter((j) => FINISHED.has(j.status)).length - this.maxFinished;
+    // Map iteration follows insertion order, so the oldest jobs come first.
+    for (const [id, job] of this.jobs) {
+      if (excess <= 0) break;
+      if (!FINISHED.has(job.status)) continue;
+      this.jobs.delete(id);
+      excess--;
     }
   }
 
@@ -111,6 +128,7 @@ export class RenderJobManager {
       job.status = 'cancelled';
       job.finishedAt = new Date().toISOString();
       job.resolveDone();
+      this.prune();
     } else if (job.status === 'running') job.controller.abort();
     return this.view(job);
   }

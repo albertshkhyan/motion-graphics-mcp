@@ -25,12 +25,35 @@ export interface ToolOutput {
   projectDir?: string | null;
 }
 
+export interface ToolAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
+}
+
+/*
+ * MCP annotation presets. When a hint is absent, the spec defaults to destructiveHint: true and
+ * openWorldHint: true, so every tool states its hints explicitly. All tools are local: openWorldHint
+ * is always false.
+ */
+/** Reads only: no project edit, no file written. */
+export const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const satisfies ToolAnnotations;
+/**
+ * Writes a new project revision or new output files. Earlier revisions stay restorable, and existing
+ * outputs are only replaced with an explicit overwrite: true, so the update is additive.
+ */
+export const WRITES = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } as const satisfies ToolAnnotations;
+/** Removes content. Restorable from history, but clients should confirm. */
+export const REMOVES = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const satisfies ToolAnnotations;
+
 export interface ToolSpec<S extends z.ZodRawShape> {
   name: string;
   title: string;
   description: string;
   input: S;
-  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
+  /** Required so a new tool cannot silently inherit the spec's destructive/open-world defaults. */
+  annotations: ToolAnnotations;
   handler: (args: z.output<z.ZodObject<S>>, session: Session) => Promise<ToolOutput>;
 }
 
@@ -73,7 +96,7 @@ export function defineTool<S extends z.ZodRawShape>(server: McpServer, session: 
       description: spec.description,
       inputSchema: spec.input,
       outputSchema: ENVELOPE,
-      ...(spec.annotations ? { annotations: { title: spec.title, ...spec.annotations } } : {}),
+      annotations: { title: spec.title, openWorldHint: false, ...spec.annotations },
     },
     handler as never,
   );

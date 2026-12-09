@@ -5,6 +5,7 @@ import { SvgRasterRenderer } from './svg-raster/renderer.js';
 export { SvgRasterRenderer, SVG_RASTER_CAPABILITIES, encodePng, pngFromRgba, unpremultiply, type RasterFrame } from './svg-raster/renderer.js';
 export { frameToSvg, fileDataUri } from './svg-raster/serialize.js';
 export { findAudioInputs } from './svg-raster/ffmpeg-bridge.js';
+export { clearFrameFiles, frameFileName, isFrameFile, listFrameFiles, type FrameFileExt } from './frame-files.js';
 
 /**
  * Adapters that are designed but not yet implemented. They are reported by list_renderers so

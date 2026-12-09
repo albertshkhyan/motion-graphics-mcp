@@ -4,7 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { MgmError } from '@motion-graphics-mcp/core';
 import { targetInfo } from '@motion-graphics-mcp/animation-engine';
 import { countFrames, summarizeVideo, type VideoSummary } from '@motion-graphics-mcp/ffmpeg';
-import { getRenderer } from '@motion-graphics-mcp/renderers';
+import { getRenderer, listFrameFiles } from '@motion-graphics-mcp/renderers';
 import { FORMAT_INFO, OUTPUT_FORMATS, type OutputFormat, type RenderProgress, type RenderVideoResult } from '@motion-graphics-mcp/renderer-sdk';
 import { contactSheet } from '@motion-graphics-mcp/visual-qa';
 import { EXPORT_KINDS, exportProject } from '@motion-graphics-mcp/exporters';
@@ -12,7 +12,7 @@ import { attributionReport } from '@motion-graphics-mcp/asset-manager';
 import type { Project } from '@motion-graphics-mcp/scene-schema';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { defineTool, projectArg, targetArg, type ToolSpec } from '../toolkit.js';
+import { defineTool, projectArg, READ_ONLY, REMOVES, targetArg, WRITES, type ToolSpec } from '../toolkit.js';
 
 export interface Verification {
   ok: boolean;
@@ -28,8 +28,8 @@ export async function verifyRender(result: RenderVideoResult): Promise<Verificat
   const expected = { width: result.width, height: result.height, fps: result.fps, frames: result.frames };
   const problems: string[] = [];
   if (result.format === 'png-sequence') {
-    const files = fs.readdirSync(result.output).filter((f) => f.endsWith('.png')).length;
-    if (files !== result.frames) problems.push(`Expected ${result.frames} PNG files, found ${files}`);
+    const files = listFrameFiles(result.output, 'png').length;
+    if (files !== result.frames) problems.push(`Expected ${result.frames} frame PNGs, found ${files}`);
     return { ok: problems.length === 0, problems, probe: null, decodedFrames: files, expected, files };
   }
   const probe = await summarizeVideo(result.output);
@@ -74,8 +74,8 @@ export function registerRenderTools(server: McpServer, session: Session): void {
       throw new MgmError('DEPENDENCY_MISSING', `Format ${a.format} is not available: ${status.problems.join('; ') || 'renderer cannot produce it'}`, { hint: `Available now: ${status.availableFormats.join(', ')}. Run check_dependencies.` });
     }
     const info = targetInfo(project, a.target);
+    // For png-sequence an existing output folder is not removed: the renderer replaces its frame files only.
     const output = s.outputPath(a.output, defaultOutput(dir, project, a.target, a.format), a.overwrite);
-    if (a.format === 'png-sequence' && fs.existsSync(output) && a.overwrite) fs.rmSync(output, { recursive: true, force: true });
     const label = `${a.format} ${a.target} (${info.width}x${info.height}@${info.fps})`;
     const job = s.jobs.start(label, dir, async (signal, onProgress: (p: RenderProgress) => void) => {
       const result = await renderer.renderVideo(
@@ -118,7 +118,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
     description:
       'Render the sequence or a composition to mp4 (H.264), webm (VP9, alpha), mov (ProRes 4444, alpha), gif or a png-sequence. Unsupported features fail with alternatives (never silently downgraded). Every render is verified with ffprobe (size, fps, decoded frame count) and returns a contact-sheet preview.',
     input: renderVideoInput,
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { job, dir, output } = await startRender(a, s);
       if (!a.wait) return { data: { jobId: job.id, status: job.status, output }, summary: `Render job ${job.id} started`, projectDir: dir };
@@ -145,6 +145,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
     title: 'Render frame range',
     description: 'Render a range of frames as a PNG sequence (default) or short video clip. Same verification as render_video.',
     input: { ...renderVideoInput, format: z.enum(['png-sequence', 'mp4', 'webm', 'gif', 'mov']).default('png-sequence'), startFrame: z.number().int().min(0), endFrame: z.number().int().min(0) },
+    annotations: WRITES,
     handler: async (a, s) => {
       if (a.endFrame < a.startFrame) throw new MgmError('INVALID_INPUT', 'endFrame must be ≥ startFrame');
       const { job, dir } = await startRender(a, s);
@@ -161,11 +162,11 @@ export function registerRenderTools(server: McpServer, session: Session): void {
     title: 'Render progress',
     description: 'Status, progress (frames done, ETA) and result of a render job. Omit jobId to list all jobs of this server session.',
     input: { jobId: z.string().optional() },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       if (!a.jobId) return { data: s.jobs.list() };
       const job = s.jobs.get(a.jobId);
-      if (!job) throw new MgmError('NOT_FOUND', `Render job "${a.jobId}" not found`, { hint: 'Jobs live for the lifetime of the server process; call get_render_progress without jobId to list them.' });
+      if (!job) throw new MgmError('NOT_FOUND', `Render job "${a.jobId}" not found`, { hint: 'Jobs live in the server process, which keeps the 100 most recent finished ones; call get_render_progress without jobId to list them.' });
       return { data: job, projectDir: job.projectDir };
     },
   });
@@ -175,6 +176,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
     title: 'Cancel render',
     description: 'Cancel a queued or running render job. Partial output files are removed.',
     input: { jobId: z.string() },
+    annotations: REMOVES,
     handler: async (a, s) => {
       const job = s.jobs.cancel(a.jobId);
       if (!job) throw new MgmError('NOT_FOUND', `Render job "${a.jobId}" not found`);
@@ -188,7 +190,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
     title: 'Preview scene',
     description: 'Fast visual preview without encoding video: a labelled contact sheet of evenly spaced frames (default 8) returned as an image and saved under renders/previews/.',
     input: { project: projectArg, target: targetArg, count: z.number().int().min(1).max(48).default(8), columns: z.number().int().min(1).max(12).default(4), thumbWidth: z.number().int().min(64).max(1024).default(360) },
-    annotations: { readOnlyHint: false },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const sheet = await contactSheet(project, dir, { target: a.target, count: a.count, columns: a.columns, thumbWidth: a.thumbWidth });
@@ -213,6 +215,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
       output: z.string().optional(),
       overwrite: z.boolean().optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const sheet = await contactSheet(project, dir, { target: a.target, count: a.count, columns: a.columns, thumbWidth: a.thumbWidth, ...(a.frames ? { frames: a.frames } : {}) });
@@ -239,6 +242,7 @@ export function registerRenderTools(server: McpServer, session: Session): void {
       columns: z.number().int().min(1).max(64).optional(),
       transparent: z.boolean().optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const outputDir = s.outputPath(a.output, path.join(dir, 'exports', `${a.kind}-${a.target}-r${project.revision}`), a.overwrite);

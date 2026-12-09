@@ -36,7 +36,7 @@ import {
 import path from 'node:path';
 import { z } from 'zod';
 import type { Session } from '../session.js';
-import { compositionArg, confirmArg, defineTool, projectArg, type ToolSpec } from '../toolkit.js';
+import { compositionArg, confirmArg, defineTool, projectArg, REMOVES, WRITES, type ToolSpec } from '../toolkit.js';
 
 const layerIdOrCamera = z.string().optional().describe('Layer id. Omit for camera.* properties.');
 const property = z.string().describe('Property path, e.g. transform.position, opacity, fill, shape.d, stroke.trimEnd, camera.zoom. See list_capabilities for all.');
@@ -87,6 +87,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       groupId: z.string().optional().describe('Insert inside this group layer'),
       index: z.number().int().min(0).optional().describe('Position in the stack (0 = back). Default: front'),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `add ${a.type} layer`, (p) => {
         const input = a.groupId ? ({ ...a.layer, type: a.type } as LayerInput) : centredByDefault(p, a.compositionId, { ...a.layer, type: a.type } as LayerInput);
@@ -101,6 +102,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Update layer',
     description: 'Deep-merge a patch into a layer (e.g. {"transform":{"position":[0,100]}}, {"fill":"#ff0055"}, {"text":{"content":"Hi"}}). Arrays are replaced. id, type and children cannot change. Animated properties are driven by tracks; use animate_property to change those.',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), patch: z.record(z.string(), z.unknown()) },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `update layer ${a.layerId}`, (p) => updateLayer(p, a.compositionId, a.layerId, a.patch));
       const animated = Object.keys(result.tracks).filter((k) => JSON.stringify(a.patch).includes(k.split('.').pop()!));
@@ -113,7 +115,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Remove layer',
     description: 'Remove a layer (and its children if a group). Destructive: requires confirm: true. References from parentId/mask are detached and reported. Undo with restore_project_revision.',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), confirm: confirmArg },
-    annotations: { destructiveHint: true },
+    annotations: REMOVES,
     handler: async (a, s) => {
       if (a.confirm !== true) throw new MgmError('CONFIRMATION_REQUIRED', `Removing layer "${a.layerId}" requires confirm: true`, { hint: 'Call again with confirm: true. It can be undone with restore_project_revision.' });
       const { result, project, dir } = await s.mutate(a.project, `remove layer ${a.layerId}`, (p) => removeLayer(p, a.compositionId, a.layerId));
@@ -126,6 +128,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Group layers',
     description: 'Move sibling layers into a new group layer (keeps their stacking order). Transform the group to move them together.',
     input: { project: projectArg, compositionId: compositionArg, layerIds: z.array(z.string()).min(1), name: z.string().default('Group') },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `group ${a.layerIds.join(',')}`, (p) => groupLayers(p, a.compositionId, a.layerIds, a.name));
       return { data: { groupId: result.id, children: result.children.map((c) => c.id) }, projectDir: dir };
@@ -137,6 +140,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Set layer parent',
     description: 'Parent a layer to a sibling (transform-only parenting, like After Effects pick-whip). Pass parentId null to unparent. Cycles are rejected.',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), parentId: z.string().nullable() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `parent ${a.layerId} → ${a.parentId}`, (p) => setLayerParent(p, a.compositionId, a.layerId, a.parentId));
       return { data: { layerId: result.id, parentId: result.parentId }, projectDir: dir };
@@ -148,6 +152,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Reorder layer',
     description: 'Move a layer within its stack: front, back, forward, backward, or an explicit index (0 = back).',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), to: z.union([z.enum(['front', 'back', 'forward', 'backward']), z.number().int().min(0)]) },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, project, dir } = await s.mutate(a.project, `reorder ${a.layerId}`, (p) => reorderLayer(p, a.compositionId, a.layerId, a.to));
       const comp = getComposition(project, a.compositionId);
@@ -162,6 +167,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Add keyframe',
     description: 'Add (or replace at the same time) one keyframe on a layer or camera property. Value type depends on the property: number, [x,y], colour string, or SVG path string.',
     input: { project: projectArg, compositionId: compositionArg, layerId: layerIdOrCamera, property, time: z.number().min(0), value: AnimValueSchema, easing: EasingSchema.optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `keyframe ${a.layerId ?? 'camera'}.${a.property}@${a.time}`, (p) =>
         addKeyframe(p, a.compositionId, a.layerId, a.property, { time: a.time, value: a.value, ...(a.easing ? { easing: a.easing } : {}) }),
@@ -175,6 +181,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Update keyframe',
     description: 'Change the time, value or easing of an existing keyframe (selected by keyframeId or time).',
     input: { project: projectArg, compositionId: compositionArg, layerId: layerIdOrCamera, property, ...keyframeSelector, newTime: z.number().min(0).optional(), value: AnimValueSchema.optional(), easing: EasingSchema.optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const patch = { ...(a.newTime !== undefined ? { time: a.newTime } : {}), ...(a.value !== undefined ? { value: a.value } : {}), ...(a.easing ? { easing: a.easing } : {}) };
       const { result, dir } = await s.mutate(a.project, `update keyframe ${a.property}`, (p) => updateKeyframe(p, a.compositionId, a.layerId, a.property, selector(a), patch));
@@ -187,6 +194,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Remove keyframe',
     description: 'Remove a keyframe (selected by keyframeId or time). The previous state remains in history.',
     input: { project: projectArg, compositionId: compositionArg, layerId: layerIdOrCamera, property, ...keyframeSelector },
+    annotations: REMOVES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `remove keyframe ${a.property}`, (p) => removeKeyframe(p, a.compositionId, a.layerId, a.property, selector(a)));
       return { data: { removed: result }, projectDir: dir };
@@ -199,6 +207,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     description:
       'Set the easing of one keyframe (by id/time) or all segments of a property (all: true). Easing: a named curve (linear, easeInOutCubic, easeOutBack, easeOutElastic, easeOutBounce, hold, …), {type:"cubicBezier",points:[x1,y1,x2,y2]}, {type:"spring",stiffness,damping,mass,velocity} or {type:"steps",count,position}.',
     input: { project: projectArg, compositionId: compositionArg, layerId: layerIdOrCamera, property, easing: EasingSchema, all: z.boolean().optional(), ...keyframeSelector },
+    annotations: WRITES,
     handler: async (a, s) => {
       const sel = a.all ? ('all' as const) : selector(a);
       const { result, dir } = await s.mutate(a.project, `easing ${a.property}`, (p) => setEasing(p, a.compositionId, a.layerId, a.property, a.easing as Easing, sel));
@@ -221,6 +230,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       loop: z.enum(['none', 'cycle', 'pingpong']).optional(),
       modifiers: z.array(ModifierSchema).optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `animate ${a.layerId ?? 'camera'}.${a.property}`, (p) =>
         animateProperty(p, a.compositionId, a.layerId, a.property, a.keyframes, { mode: a.mode, ...(a.loop ? { loop: a.loop } : {}), ...(a.modifiers ? { modifiers: a.modifiers } : {}) }),
@@ -234,6 +244,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Create motion path',
     description: 'Move a layer along an SVG path (in parent coordinates) between start and end times, optionally auto-orienting it to the path tangent.',
     input: { project: projectArg, compositionId: compositionArg, layerId: z.string(), d: z.string().describe('SVG path data, e.g. "M-400 0 C-200 -300 200 300 400 0"'), start: z.number().min(0), end: z.number().positive(), autoOrient: z.boolean().optional(), easing: EasingSchema.optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `motion path ${a.layerId}`, (p) =>
         createMotionPath(p, a.compositionId, a.layerId, { d: a.d, start: a.start, end: a.end, ...(a.autoOrient !== undefined ? { autoOrient: a.autoOrient } : {}), ...(a.easing ? { easing: a.easing } : {}) }),
@@ -254,6 +265,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       easing: EasingSchema.optional(),
       loop: z.enum(['none', 'cycle', 'pingpong']).optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const warnings: string[] = [];
       const { result, dir } = await s.mutate(a.project, `morph ${a.layerId}`, (p) => {
@@ -285,6 +297,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
     title: 'Apply animation preset',
     description: 'Apply a preset by id. Layer presets (fade-in, pop-in, bounce-in, draw-on, text-rise, typewriter, float-loop, …) animate an existing layer: pass layerId. Template presets (logo-reveal, kinetic-typography, ui-bottom-nav-notch, character-emerge-from-phone, shape-morph-loop, …) build editable layers. Use list_presets for ids and parameter schemas.',
     input: { project: projectArg, compositionId: compositionArg, presetId: z.string(), layerId: z.string().optional(), params: z.record(z.string(), z.unknown()).default(() => ({})) },
+    annotations: WRITES,
     handler: async (a, s) => {
       const preset = getPreset(a.presetId);
       const { result, dir } = await s.mutate(a.project, `preset ${a.presetId}`, (p) => applyPreset({ project: p, compositionId: getComposition(p, a.compositionId).id }, a.presetId, a.params, a.layerId));
@@ -307,6 +320,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       outPoint: z.number().positive().optional(),
       index: z.number().int().min(0).optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const merged = { ...(a.preset ? PARTICLE_PRESETS[a.preset] : {}), ...a.emitter };
       const parsed = ParticleEmitterSchema.safeParse(merged);
@@ -339,6 +353,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
         .default(() => ({}))
         .describe('create: {name, position (feet; default lower middle of frame), scale, bodyColor, bodyColor2, accentColor, inPoint}. blink: {times[], duration}. wave: {start, cycles, arm, period}. idle: {start, period, amount}. jump: {start, height, duration}. look: {start, direction, duration, hold}. emerge: {start, from, to, duration}. happy: {start, duration}.'),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `character ${a.action}`, (p) => {
         const ctx = { project: p, compositionId: getComposition(p, a.compositionId).id };
@@ -371,6 +386,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       animator: TextAnimatorSchema.partial().default(() => ({})),
       replace: z.boolean().default(false).describe('Replace existing animators instead of appending'),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const animator = TextAnimatorSchema.parse(a.animator);
       const { result, dir } = await s.mutate(a.project, `animate text`, (p) => {
@@ -415,6 +431,7 @@ export function registerLayerTools(server: McpServer, session: Session): void {
       mode: z.enum(['none', 'pulse', 'align-keyframes']).default('none'),
       pulseScale: z.number().min(1).max(2).default(1.08),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const asset = project.assets.find((x) => x.id === a.assetId);

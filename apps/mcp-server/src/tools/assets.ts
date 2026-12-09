@@ -5,7 +5,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { Session } from '../session.js';
 import { ASSET_KINDS } from '@motion-graphics-mcp/scene-schema';
-import { defineTool, projectArg, type ToolSpec } from '../toolkit.js';
+import { defineTool, projectArg, READ_ONLY, WRITES, type ToolSpec } from '../toolkit.js';
 
 export function registerAssetTools(server: McpServer, session: Session): void {
   const T = <S extends z.ZodRawShape>(spec: ToolSpec<S>) => defineTool(server, session, 'assets', spec);
@@ -22,6 +22,7 @@ export function registerAssetTools(server: McpServer, session: Session): void {
       license: z.object({ id: z.string().optional().describe('SPDX id, e.g. CC0-1.0, CC-BY-4.0, OFL-1.1, or "proprietary"'), attribution: z.string().nullable().optional(), url: z.string().nullable().optional() }).optional(),
       origin: z.string().optional().describe('Where the file originally came from (URL or description)'),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `import ${path.basename(a.source)}`, (p, d) =>
         importAsset(s.workspace, d, p, { source: a.source, ...(a.name ? { name: a.name } : {}), ...(a.id ? { id: a.id } : {}), ...(a.license ? { license: a.license } : {}), ...(a.origin ? { origin: a.origin } : {}) }),
@@ -36,7 +37,7 @@ export function registerAssetTools(server: McpServer, session: Session): void {
     title: 'List assets',
     description: 'List project assets with kind, path, size, dimensions, source (imported/procedural) and license. attribution: true also returns the credits text.',
     input: { project: projectArg, kind: z.enum(ASSET_KINDS).optional(), attribution: z.boolean().default(false) },
-    annotations: { readOnlyHint: true },
+    annotations: READ_ONLY,
     handler: async (a, s) => {
       const { dir, project } = s.load(a.project);
       const assets = project.assets.filter((x) => !a.kind || x.kind === a.kind);
@@ -55,6 +56,7 @@ export function registerAssetTools(server: McpServer, session: Session): void {
       name: z.string().optional(),
       id: z.string().optional(),
     },
+    annotations: WRITES,
     handler: async (a, s) => {
       const schema = PROCEDURAL_GENERATORS[a.generator];
       const parsed = schema.safeParse(a.params);
@@ -74,6 +76,7 @@ export function registerAssetTools(server: McpServer, session: Session): void {
     title: 'Update asset license',
     description: 'Record or correct an asset\'s license (SPDX id), attribution text and source URL. License data feeds attribution exports and QA warnings.',
     input: { project: projectArg, assetId: z.string(), license: z.string().min(1), attribution: z.string().nullable().optional(), url: z.string().nullable().optional() },
+    annotations: WRITES,
     handler: async (a, s) => {
       const { result, dir } = await s.mutate(a.project, `license ${a.assetId}`, (p) => {
         const asset = p.assets.find((x) => x.id === a.assetId);
