@@ -797,7 +797,7 @@ Export one composition to Lottie JSON (bodymovin 5.12 / Lottie 1.0) for lottie-w
 
 ### `import_lottie`
 
-Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes and markers. Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file; the worst frame comes back as an image (engine | Skottie | difference).
+Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie) into an editable project: layers, shape groups, paths, rectangles, ellipses, stars, fills, strokes, gradients, dashes, trim paths, masks, track mattes (alpha/luma), parenting, precompositions (time offset and stretch), solids, images, blend modes, markers and slots (each slot is read with its value; slots on fills, stroke colour and width, opacity, position, scale and rotation stay editable). Keyframes keep their bezier easing; curved motion becomes a motion path; what SceneSpec cannot express exactly (colour blending, per-dimension easing, animated group transforms under a shared fill) is sampled per frame and listed. Text layers, effects, layer styles, repeaters, expressions and time remapping are not imported: the report lists every omission and approximation. Creates a new project (dir) or adds the compositions to an existing one (project). With verify (default) the imported composition is rendered by the engine and compared frame by frame with Skottie playing the original file, and each editable slot is changed in both and compared again; the worst frame comes back as an image (engine | Skottie | difference).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -811,7 +811,7 @@ Turn a Lottie JSON file (After Effects/Bodymovin, LottieFiles, or export_lottie)
 
 ### `validate_lottie`
 
-Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, and size, frame rate and duration. Works on any Lottie file in the workspace, not only exported ones.
+Check a Lottie JSON file against the official Lottie 1.0 JSON schema (lottie-specs) and load it in Skottie. Returns schema errors and warnings with JSON paths and spec links, the bodymovin extensions it relies on, size, frame rate and duration, and its slots (id, value type, how many properties use each, and the value). Works on any Lottie file in the workspace, not only exported ones.
 
 _read-only_
 

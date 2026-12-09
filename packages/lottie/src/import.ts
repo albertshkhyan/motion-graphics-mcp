@@ -7,10 +7,15 @@
  * cannot (per-dimension easing, colours, animated group transforms under a shared fill, trims over
  * several paths) the value is sampled once per frame and the property is listed in the report.
  * Features with no SceneSpec equivalent are listed as omitted or approximated, never dropped silently.
+ *
+ * Slots: properties carrying a slot id ("sid") are read with the slot's value, as players draw them. A
+ * slot whose every property maps to a slot target (fill, stroke colour and width, opacity, position,
+ * scale, rotation) in the main composition becomes a SceneSpec slot; the others keep their value only.
  */
 import { IDENTITY, multiply, serializeSubpaths, trs, pathLength, type Matrix, type Subpath } from '@motion-graphics-mcp/animation-engine';
 import { MgmError, uniqueId } from '@motion-graphics-mcp/core';
-import { BLEND_MODES, CompositionSchema, type AnimValue, type Composition, type Easing, type Keyframe, type Paint, type Track } from '@motion-graphics-mcp/scene-schema';
+import { BLEND_MODES, CompositionSchema, SLOT_PROPERTIES, SLOT_VALUE_TYPES, SlotSchema, type AnimValue, type Composition, type Easing, type Keyframe, type Paint, type Slot, type SlotKind, type SlotProperty, type SlotTarget, type Track } from '@motion-graphics-mcp/scene-schema';
+import { checkSlots } from '@motion-graphics-mcp/visual-qa';
 import {
   bezierToSubpath,
   cssColor,
@@ -65,6 +70,34 @@ export interface LottieImportReport {
   approximated: ImportNote[];
   /** Properties sampled once per frame instead of keeping the file's keyframes. */
   sampled: SampledProperty[];
+  /** The file's slots: editable ones became slots of the main composition, the others keep their value. */
+  slots: ImportedSlot[];
+}
+
+export interface ImportedSlot {
+  id: string;
+  /** Properties in the file that carry the slot id. */
+  properties: number;
+  /** True when it became a slot of the main composition (set_slot, export_lottie keep it). */
+  editable: boolean;
+  /** Why it is not editable. */
+  reason?: string;
+  kind?: SlotKind;
+  /** Lottie value type: which Skottie setter changes it. */
+  type?: 'color' | 'scalar' | 'vec2';
+  /** Value in Lottie units: colour [r, g, b, a] in 0..1, opacity 0..100, scale in percent, degrees, pixels. */
+  default?: number | number[];
+  targets: SlotTarget[];
+}
+
+/** One slot id in a Lottie file: how many properties carry it and whether the slots table gives it a value. */
+export interface LottieFileSlot {
+  id: string;
+  properties: number;
+  /** In the top-level "slots" table. Without it, players use the property's own value. */
+  inTable: boolean;
+  /** The table's value ("p"), when there is one. */
+  value?: unknown;
 }
 
 export interface ImportedImage {
@@ -240,10 +273,15 @@ class Importer {
   private readonly taken: Set<string>;
   private readonly fr: number;
   private trimRefs = new WeakMap<Json, TrimRef>();
+  /** Slotted properties read so far: which SceneSpec property each one became (ids follow folds and merges). */
+  private readonly slotUses: Array<{ sid: string; layerId: string; property: string; value: number[] }> = [];
+  /** The file's property objects that carry a slot id and were read into a property. */
+  private readonly slotRead = new Set<Json>();
 
   constructor(
     private readonly anim: Json,
     private readonly options: LottieImportOptions,
+    private readonly fileSlots: LottieFileSlot[] = [],
   ) {
     this.taken = options.taken ?? new Set();
     this.fr = Number(anim.fr);
@@ -269,6 +307,35 @@ class Importer {
     }
     n.count++;
     if (layer && !n.layers.includes(layer) && n.layers.length < 10) n.layers.push(layer);
+  }
+
+  /** Remember that a property carrying a slot id became `property` of layer `layerId`. */
+  private slotUse(p: Json, label: { layerId: string; property: string }): void {
+    if (!p || typeof p !== 'object' || typeof p.sid !== 'string') return;
+    this.slotRead.add(p);
+    if (!this.slotUses.some((u) => u.sid === p.sid && u.layerId === label.layerId && u.property === label.property)) {
+      this.slotUses.push({ sid: p.sid, layerId: label.layerId, property: label.property, value: isAnimated(p) ? [] : toNumbers(p.k) });
+    }
+  }
+
+  private hasSlot(layerId: string, property?: string): boolean {
+    return this.slotUses.some((u) => u.layerId === layerId && (property === undefined || u.property === property));
+  }
+
+  private slotOf(layerId: string, property: string): string | undefined {
+    return this.slotUses.find((u) => u.layerId === layerId && u.property === property)?.sid;
+  }
+
+  /** Layers `from` became layer `to`: their slotted properties follow. */
+  private moveSlotUses(from: string[], to: string): void {
+    for (const u of this.slotUses) if (from.includes(u.layerId)) u.layerId = to;
+    const seen = new Set<string>();
+    for (let i = this.slotUses.length - 1; i >= 0; i--) {
+      const u = this.slotUses[i]!;
+      const key = `${u.sid}|${u.layerId}|${u.property}`;
+      if (seen.has(key)) this.slotUses.splice(i, 1);
+      else seen.add(key);
+    }
   }
 
   private sec(lt: LayerTime, layerFrame: number): number {
@@ -355,6 +422,7 @@ class Importer {
   /** A scalar, vector or colour property: static value, the file's keyframes, or per-frame samples. */
   private prop(p: Json, ctx: LayerCtx, kind: 'number' | 'vec2' | 'color', map: (v: number[]) => AnimValue, fallback: number[], label: { layerId: string; property: string }, range = ctx.range): Converted {
     if (!p) return { base: map(fallback) };
+    this.slotUse(p, label);
     if (hasExpression(p)) this.note('approximated', 'expressions', 'Expressions are ignored; the keyframed value is used.', ctx.label);
     if (!isAnimated(p)) {
       const v = toNumbers(p.k);
@@ -378,6 +446,8 @@ class Importer {
     const label = { layerId, property: 'transform.position' };
     const v2 = (v: number[]) => vec2(v);
     if (!p) return { base: [0, 0] };
+    // Separate X/Y positions carry their slot ids on "x" and "y", which no slot target matches.
+    if (p.k !== undefined) this.slotUse(p, label);
     if (p.s === true || (p.x !== undefined && p.y !== undefined && p.k === undefined)) {
       if (autoOrient) this.note('approximated', 'auto-orient', 'Auto-orient on a layer with separate X/Y position is ignored.', ctx.label);
       const xs = isAnimated(p.x);
@@ -742,9 +812,12 @@ class Importer {
     const sameOpacity = fillLayer.opacity === strokeLayer.opacity && JSON.stringify(fillLayer.tracks.opacity ?? null) === JSON.stringify(strokeLayer.tracks.opacity ?? null);
     // A trimmed stroke over an untrimmed fill, or gradients placed for another origin, stay separate.
     if (!sameGeometry || !sameOpacity) return null;
+    // One opacity for both: only when the same slot (or none) drives the two.
+    if (this.slotOf(fillLayer.id, 'opacity') !== this.slotOf(strokeLayer.id, 'opacity')) return null;
     this.taken.delete(fillLayer.id);
     this.taken.delete(strokeLayer.id);
     const id = this.newId(owner);
+    this.moveSlotUses([fillLayer.id, strokeLayer.id], id);
     const tracks: Record<string, Track> = { ...fillLayer.tracks };
     for (const [k, v] of Object.entries(strokeLayer.tracks)) if (k.startsWith('stroke.')) tracks[k] = v as Track;
     for (const sampled of this.sampled) if (sampled.layerId === fillLayer.id || sampled.layerId === strokeLayer.id) sampled.layerId = id;
@@ -793,7 +866,7 @@ class Importer {
     const id = this.newId(name);
     const t = this.transform(tr, ctx, id, false);
     const tf = t.transform as { position: number[]; anchor: number[]; scale: number[]; rotation: number };
-    const identity = Object.keys(t.tracks).length === 0 && !t.motionPath && t.opacity === 1 && tf.rotation === 0 && same(tf.position, [0, 0]) && same(tf.anchor, [0, 0]) && same(tf.scale, [1, 1]);
+    const identity = Object.keys(t.tracks).length === 0 && !t.motionPath && t.opacity === 1 && tf.rotation === 0 && same(tf.position, [0, 0]) && same(tf.anchor, [0, 0]) && same(tf.scale, [1, 1]) && !this.hasSlot(id);
     if (identity) {
       this.taken.delete(id);
       return children;
@@ -819,6 +892,10 @@ class Importer {
     if (!plain || transformTracks || c.motionPath || c.mask || c.parentId || (c.inPoint ?? 0) !== 0 || (c.outPoint ?? null) !== null || c.visible === false) return g;
     if (!opacityFree && !groupOpacityFree) return g;
     if ((c.blendMode ?? 'normal') !== 'normal' && (g.blendMode ?? 'normal') !== 'normal') return g;
+    // A slotted property must survive the fold: the child's transform is absorbed, and only one opacity is kept.
+    if (['transform.position', 'transform.scale', 'transform.rotation'].some((p) => this.hasSlot(c.id, p))) return g;
+    if (opacityFree ? this.hasSlot(c.id, 'opacity') : this.hasSlot(g.id, 'opacity')) return g;
+    this.moveSlotUses([c.id], g.id);
     // The child's offset becomes part of the anchor: T(p) R S T(-a) T(o) = T(p) R S T(-(a - o)).
     const tracks: Record<string, Track> = { ...g.tracks };
     for (const [k, v] of Object.entries(c.tracks ?? {})) if (k !== 'opacity' || !opacityFree) tracks[k] = v as Track;
@@ -1090,6 +1167,7 @@ class Importer {
     const layers = this.container(a.layers, { f0: ip, fEnd: op, st: 0, sr: 1 }, IDENTITY_MAP);
     const markers = (Array.isArray(a.markers) ? a.markers : []).map((m: Json, n: number) => ({ id: this.newId(`marker ${m.cm || n + 1}`), time: Math.max(0, tsec((Number(m.tm ?? 0) - ip) / this.fr)), label: String(m.cm ?? '').slice(0, 200) }));
     const main = this.composition({ id: mainId, name, width, height, fps: this.fr, duration, background: null, layers, markers });
+    const slots = this.slots(main);
     if (width % 2 || height % 2) this.note('approximated', 'odd size', `The file is ${width}x${height}; video encoders need even sizes, so render_video asks for an even size (Lottie export and previews are unaffected).`, null);
     if (a.ddd === 1) this.note('approximated', '3D layers', 'The file uses 3D layers; they are flattened to 2D.', null);
     if (Array.isArray(a.chars) && a.chars.length) this.note('omitted', 'text glyphs', 'Glyph outlines for text layers are not imported.', null);
@@ -1126,9 +1204,143 @@ class Importer {
         omitted: notes.filter((n) => n.kind === 'omitted').map(strip),
         approximated: notes.filter((n) => n.kind === 'approximated').map(strip),
         sampled: this.sampled,
+        slots,
       },
     };
   }
+
+  /**
+   * The file's slots as slots of the main composition. A slot stays editable only when every property
+   * carrying its id became a slot target there and the targets pass the checks export_lottie makes;
+   * otherwise its value is kept and a note says why.
+   */
+  private slots(main: Composition): ImportedSlot[] {
+    if (this.fileSlots.length === 0) return [];
+    const inMain = new Set<string>();
+    const walk = (list: Composition['layers']): void =>
+      list.forEach((l) => {
+        inMain.add(l.id);
+        if (l.type === 'group') walk(l.children);
+      });
+    walk(main.layers);
+    // Slotted properties the importer never read into a property (gradients, separate X/Y, text, images...).
+    const unread = new Map<string, number>();
+    const visit = (x: Json): void => {
+      if (Array.isArray(x)) return x.forEach(visit);
+      if (!x || typeof x !== 'object') return;
+      if (typeof x.sid === 'string' && !this.slotRead.has(x)) unread.set(x.sid, (unread.get(x.sid) ?? 0) + 1);
+      for (const v of Object.values(x)) visit(v as Json);
+    };
+    visit(this.anim.layers);
+    visit(this.anim.assets);
+
+    const out: ImportedSlot[] = [];
+    const candidates: Slot[] = [];
+    for (const fs of this.fileSlots) {
+      const base: ImportedSlot = { id: fs.id, properties: fs.properties, editable: false, targets: [] };
+      out.push(base);
+      if (fs.properties === 0) {
+        base.reason = 'no property in the file uses it';
+        continue;
+      }
+      const uses = this.slotUses.filter((u) => u.sid === fs.id);
+      const outside = uses.find((u) => !inMain.has(u.layerId));
+      const other = uses.find((u) => !(u.property in SLOT_PROPERTIES));
+      let reason: string | undefined;
+      if (!SlotSchema.shape.id.safeParse(fs.id).success) reason = 'its id is not a valid slot id (letters, digits and _, not starting with a digit)';
+      else if (unread.get(fs.id)) reason = `${unread.get(fs.id)} of its properties were not imported as editable values (gradients, text, images, separate X/Y positions and omitted features are not)`;
+      else if (other) reason = `it drives ${other.property}, which a slot cannot target`;
+      else if (outside) reason = 'it is used inside a precomposition';
+      else if (uses.length === 0) reason = 'its properties were not imported';
+      if (reason) {
+        base.reason = reason;
+        continue;
+      }
+      const kind = SLOT_PROPERTIES[uses[0]!.property as SlotProperty];
+      const value = uses[0]!.value;
+      base.kind = kind;
+      base.type = SLOT_VALUE_TYPES[kind];
+      if (value.length) base.default = base.type === 'scalar' ? value[0]! : value;
+      base.targets = uses.map((u) => ({ layerId: u.layerId, property: u.property as SlotProperty }));
+      candidates.push({ id: fs.id, label: '', targets: base.targets });
+    }
+
+    // Drop slots that fail export_lottie's checks (animated, mixed kinds, shared targets...) until none do.
+    main.slots = candidates;
+    for (;;) {
+      const errors = checkSlots(main).filter((i) => i.severity === 'error');
+      if (errors.length === 0) break;
+      const failed = new Map<string, string>();
+      for (const e of errors) {
+        const id = e.location.slice(`${main.id}/slots/`.length);
+        if (!failed.has(id)) failed.set(id, e.message);
+      }
+      main.slots = main.slots.filter((s) => !failed.has(s.id));
+      for (const [id, message] of failed) {
+        const r = out.find((x) => x.id === id)!;
+        r.reason = message.replace(/\.$/, '');
+      }
+    }
+    for (const r of out) {
+      r.editable = main.slots.some((s) => s.id === r.id);
+      if (!r.editable) {
+        delete r.kind;
+        delete r.type;
+        delete r.default;
+        r.targets = [];
+        if (r.properties > 0) this.note('approximated', 'slots', `Slot "${r.id}" keeps its value but is not editable: ${r.reason}.`, null);
+      }
+    }
+    return out;
+  }
+}
+
+/**
+ * Resolve a file's slots the way players do: every property carrying a slot id ("sid") takes the value
+ * of that slot in the top-level "slots" table. Returns a copy (or the file itself when nothing changes)
+ * and the slot ids in use or defined, in order of first appearance.
+ */
+export function resolveSlots(animation: unknown): { animation: unknown; slots: LottieFileSlot[] } {
+  const a = animation as Json;
+  if (!a || typeof a !== 'object') return { animation, slots: [] };
+  const table: Record<string, Json> = a.slots && typeof a.slots === 'object' && !Array.isArray(a.slots) ? a.slots : {};
+  const found = new Map<string, LottieFileSlot>();
+  const entry = (id: string) => {
+    let s = found.get(id);
+    if (!s) {
+      s = { id, properties: 0, inTable: Object.hasOwn(table, id), ...(Object.hasOwn(table, id) ? { value: table[id]?.p } : {}) };
+      found.set(id, s);
+    }
+    return s;
+  };
+  let changed = false;
+  const copy = JSON.parse(JSON.stringify({ layers: a.layers, assets: a.assets })) as Json;
+  const walk = (x: Json): void => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== 'object') return;
+    if (typeof x.sid === 'string') {
+      entry(x.sid).properties++;
+      const p = table[x.sid]?.p;
+      if (p && typeof p === 'object' && !Array.isArray(p)) {
+        if (p.k !== undefined && x.k !== undefined) {
+          // An animatable property: the slot's value replaces the property's own.
+          x.k = JSON.parse(JSON.stringify(p.k));
+          if (p.a !== undefined) x.a = p.a;
+          else delete x.a;
+          changed = true;
+        } else if (typeof x.id === 'string' && typeof p.p === 'string') {
+          // An image asset: the slot's image replaces the file's.
+          for (const k of ['p', 'u', 'e', 'w', 'h']) if (p[k] !== undefined) x[k] = p[k];
+          changed = true;
+        }
+      }
+    }
+    for (const v of Object.values(x)) walk(v as Json);
+  };
+  walk(copy);
+  for (const id of Object.keys(table)) entry(id);
+  const slots = [...found.values()];
+  return changed ? { animation: { ...a, layers: copy.layers, ...(a.assets !== undefined ? { assets: copy.assets } : {}) }, slots } : { animation, slots };
 }
 
 /** True when a Bodymovin version string is older than 4.1.9, the last version that wrote colours as 0..255. */
@@ -1179,5 +1391,6 @@ export function normalizeLegacyColors(animation: unknown): { animation: unknown;
  * caller adds the compositions and writes the images (see the import_lottie tool).
  */
 export function importLottie(animation: unknown, options: LottieImportOptions = {}): LottieImportResult {
-  return new Importer(animation, options).run();
+  const resolved = resolveSlots(animation);
+  return new Importer(resolved.animation as Json, options, resolved.slots).run();
 }

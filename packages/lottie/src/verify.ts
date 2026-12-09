@@ -210,36 +210,48 @@ function applyProbe(layer: Layer, property: SlotProperty, kind: ExportedSlot['ki
  * on the slot's targets in a copy of the project, and compare one frame where the first target is visible.
  */
 export async function verifySlots(input: { project: Project; projectDir: string; animation: LottieAnimation; report: LottieExportReport }): Promise<SlotProbe[]> {
-  const { animation, report } = input;
-  const base = referenceProject(input.project, report);
-  const comp = base.compositions.find((c) => c.id === report.composition)!;
+  const { report } = input;
+  return probeSlots({ project: referenceProject(input.project, report), projectDir: input.projectDir, compositionId: report.composition, animation: input.animation, fps: report.fps, frames: report.frames, slots: report.slots });
+}
+
+/** A slot to probe: its Lottie value type and default (Lottie units) and the SceneSpec properties it drives. */
+export type ProbedSlot = Pick<ExportedSlot, 'id' | 'kind' | 'type' | 'default' | 'targets'>;
+
+/**
+ * For each slot, set a probe value in Skottie (as an app would) and on the slot's targets in a copy of
+ * the project, then compare one frame where the first target shows. A pass means the file's slot drives
+ * exactly the properties the project says it does. `project` is the reference the file should match.
+ */
+export async function probeSlots(input: { project: Project; projectDir: string; compositionId: string; animation: unknown; fps: number; frames: number; slots: ProbedSlot[] }): Promise<SlotProbe[]> {
+  const base = input.project;
+  const comp = base.compositions.find((c) => c.id === input.compositionId)!;
   const renderer = new SvgRasterRenderer();
   const out: SlotProbe[] = [];
-  for (const slot of report.slots) {
+  for (const slot of input.slots) {
     const probe = slotProbeValue(slot.kind, slot.default);
     const copy = structuredClone(base);
-    const copyComp = copy.compositions.find((c) => c.id === report.composition)!;
+    const copyComp = copy.compositions.find((c) => c.id === input.compositionId)!;
     for (const t of slot.targets) {
       const layer = findLayer(copyComp, t.layerId)?.layer;
       if (layer) applyProbe(layer, t.property, slot.kind, probe);
     }
     const first = findLayer(comp, slot.targets[0]!.layerId)?.layer;
     const from = first?.inPoint ?? 0;
-    const to = first?.outPoint ?? report.durationSeconds;
-    const frame = Math.min(report.frames - 1, Math.max(0, Math.floor(((from + to) / 2) * report.fps)));
+    const to = first?.outPoint ?? input.frames / input.fps;
+    const frame = Math.min(input.frames - 1, Math.max(0, Math.floor(((from + to) / 2) * input.fps)));
     let found = false;
     const cmp = await compareWithSkottie({
       project: copy,
       projectDir: input.projectDir,
-      compositionId: report.composition,
-      animation,
-      fps: report.fps,
+      compositionId: input.compositionId,
+      animation: input.animation,
+      fps: input.fps,
       frames: [frame],
       prepare: (player) => {
         found = player.setSlot(slot.type, slot.id, probe);
       },
     });
-    const request = { projectDir: input.projectDir, target: report.composition, time: frame / report.fps, fps: report.fps, motionBlur: false };
+    const request = { projectDir: input.projectDir, target: input.compositionId, time: frame / input.fps, fps: input.fps, motionBlur: false };
     const before = await renderer.rasterAt({ project: base, ...request });
     const after = await renderer.rasterAt({ project: copy, ...request });
     const moved = compareRgba(before.rgba, after.rgba, before.width, before.height);
