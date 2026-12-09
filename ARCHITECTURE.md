@@ -135,6 +135,16 @@ Verification has two parts:
 
 The pixel comparison also checks the engine: it found that a fully trimmed stroke drew a round-cap dot, and that a blend mode on a matted layer had no effect. Both are fixed in the engine.
 
+## Agent skills and MCP prompts
+
+`skills/<name>/SKILL.md` holds the working guides (`motion-design`, `lottie-export`), with `name` and `description` in the front matter. Agent skill loaders read them directly. The server also offers each one as an MCP prompt (`apps/mcp-server/src/prompts.ts`):
+
+- The prompt's description is the skill's description.
+- Its text is the skill body, followed by a one-line request built from the prompt's optional arguments.
+- The files are read from `skills/` at the repository root at startup, so there is a single copy. If a file is missing, the prompt is left out and a warning is logged.
+- A prompt is offered only when the toolsets it relies on are on (`lottie-export` needs `lottie`).
+- `tests/unit/prompts.test.ts` checks that every `tool_name` a skill mentions in backticks is a real tool.
+
 ## Edits, history and concurrency
 
 - MCP mutations go through `Session.mutate(project, message, fn)`, which:

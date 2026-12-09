@@ -107,6 +107,19 @@ Clients put every tool's name, description and input schema into the model's con
 
 For example, a render-and-check agent working on finished projects needs `--toolsets render,qa` (about 7,800 tokens). The server's instructions tell the agent which groups are switched off, and `list_capabilities` reports them.
 
+### Skills and prompts
+
+Two working guides ship with the server. Each one is both an agent skill and an MCP prompt:
+
+| Guide | Covers |
+| --- | --- |
+| [motion-design](skills/motion-design/SKILL.md) | The build, preview, critique and render loop; coordinates; timing and easing; recipes |
+| [lottie-export](skills/lottie-export/SKILL.md) | Designing for Lottie, file size, `export_lottie` and how to read its report and verification, checking Lottie files from other tools |
+
+- **As skills:** copy or symlink the folders into `.claude/skills/` (project) or `~/.claude/skills/` (all projects) for Claude Code, or into your agent's skills folder.
+- **As prompts:** clients that support MCP prompts list them as `motion-design` (optional `brief`) and `lottie-export` (optional `project` and `target`). In Claude Code they are the slash commands `/mcp__motion-graphics__motion-design` and `/mcp__motion-graphics__lottie-export`. The prompts read the same `SKILL.md` files, so the two never drift apart.
+- **Toolsets:** `lottie-export` is offered only when the `lottie` toolset is on.
+
 ## What an agent does with it
 
 > "Make a 5-second 1080p logo reveal for LUMEN over an animated gradient, then render it."
@@ -226,6 +239,8 @@ A rigged vector character with the actions blink, wave, idle, jump, look, emerge
 
 `validate_lottie` and `preview_lottie` work on any Lottie JSON file in the workspace, including files from other tools.
 
+The [lottie-export skill](skills/lottie-export/SKILL.md) tells an agent how to design for Lottie, keep files small, and read the report.
+
 ## CLI
 
 ```bash
@@ -259,7 +274,7 @@ node scripts/gen-tool-docs.mjs
 | [ROADMAP.md](ROADMAP.md) | Later phases |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute |
 | [SECURITY.md](SECURITY.md) | Security model |
-| [skills/motion-design/SKILL.md](skills/motion-design/SKILL.md) | An agent skill for using this server well |
+| [skills/](skills) | Agent skills, also served as MCP prompts: `motion-design` and `lottie-export` |
 
 ## Known limitations
 

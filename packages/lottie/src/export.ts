@@ -665,7 +665,8 @@ class LottieExporter {
     const comp = this.comp;
     const camera = this.cameraLayer(1);
     const layers: LottieLayer[] = camera ? [camera] : this.containerLayers(comp.layers, null);
-    if (comp.background) layers.push(this.backgroundLayer(comp.background, Math.max(0, ...layers.map((l) => l.ind)) + 1));
+    // A fully transparent colour draws nothing: leave the layer out rather than ship an invisible rect.
+    if (comp.background && !(typeof comp.background === 'string' && parseColor(comp.background)[3] === 0)) layers.push(this.backgroundLayer(comp.background, Math.max(0, ...layers.map((l) => l.ind)) + 1));
     if (comp.motionBlur.enabled) this.omit(null, 'composition', 'motion-blur', 'Motion blur is not exported; Lottie players draw sharp frames.');
     if (comp.audio.length) this.omit(null, 'composition', 'audio', 'Lottie has no audio; ship the audio separately.');
     const animation: LottieAnimation = {
