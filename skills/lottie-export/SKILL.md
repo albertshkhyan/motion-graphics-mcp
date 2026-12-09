@@ -1,6 +1,6 @@
 ---
 name: lottie-export
-description: Use when a motion-graphics-mcp animation must ship as Lottie (lottie-web, lottie-ios, lottie-android, lottie-react-native, Skottie), or when checking or previewing any Lottie JSON file. Covers designing for Lottie, export_lottie and how to read its report and frame-by-frame verification, validate_lottie, preview_lottie, keeping files small, and what to tell the user.
+description: Use when a motion-graphics-mcp animation must ship as Lottie (lottie-web, lottie-ios, lottie-android, lottie-react-native, Skottie), or when checking, previewing or editing any Lottie JSON file. Covers designing for Lottie, export_lottie and how to read its report and frame-by-frame verification, validate_lottie, preview_lottie, import_lottie (Lottie into editable layers), keeping files small, and what to tell the user.
 ---
 
 # Lottie export with motion-graphics-mcp
@@ -14,6 +14,7 @@ Lottie is the right delivery format for UI and web motion: vector, small, script
 | `export_lottie` | Write one composition as Lottie JSON (bodymovin 5.12 / Lottie 1.0), check it against the official schema and compare it frame by frame with the engine |
 | `validate_lottie` | Check any Lottie `.json` in the workspace: schema errors and warnings with JSON paths, the player extensions it relies on, and whether Skottie loads it |
 | `preview_lottie` | See any Lottie `.json` in the workspace: a contact sheet rendered by Skottie (checkerboard = transparent) |
+| `import_lottie` | Turn any Lottie `.json` into editable layers (new project, or added to one), checked frame by frame against Skottie playing the file |
 | `get_export_compatibility` | Before building: which features of the project map to Lottie |
 
 These tools need the `lottie` toolset. If the server was started with `--toolsets` and the tools are missing, tell the user to add `lottie`.
@@ -128,11 +129,20 @@ For a file the user brings (from After Effects/bodymovin, LottieFiles or another
 
 1. `validate_lottie { file }` shows schema problems, the extensions the file uses, and whether Skottie loads it, with size, fps and duration.
 2. `preview_lottie { file, count: 9, columns: 3 }` shows what it actually draws. Pass `frames: [...]` to inspect specific moments.
+3. To change it, `import_lottie { file }` creates a project from it (`dir` to choose the folder), or `import_lottie { file, project, addScene: true }` adds it to an existing one. Then edit the layers like any others, and `export_lottie` again.
+
+Reading an import:
+
+- `verification.passed` means the engine's render of the imported composition matches Skottie playing the original file on the sampled frames. Look at the image (engine | Skottie | difference) either way.
+- `omitted` lists what is not in the project, per Lottie layer: text layers, effects, layer styles, repeaters, merge paths, expressions. A failed verification is usually one of these; say which.
+- `approximated` lists simplifications (3D flattened, skew dropped, feathered masks drawn hard, time remapping dropped). A "0-255 colours" note means an old Bodymovin file: colours are read as lottie-web shows them, and verification compares against a copy with scaled colours, because Skottie draws them white.
+- `sampled` lists properties stored once per frame instead of as the file's keyframes (colours, per-dimension easing, paths under animated groups). They look the same but are harder to retime: re-key them with `animate_property` if the user wants to change their timing.
+- Images embedded in the file, or stored next to it inside the workspace, become image assets.
 
 Limits:
 
 - Only `.json` files, up to 50 MB.
-- dotLottie (`.lottie`) archives and importing Lottie into a project are not supported yet.
+- dotLottie (`.lottie`) archives are not supported yet.
 - A file that passes validation can still use features a given player lacks, such as expressions, or some effects in lottie-web's canvas renderer. Skottie loading it is a strong signal, not proof for every player.
 
 ## What to tell the user

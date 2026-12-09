@@ -41,7 +41,7 @@ describe('server with toolsets', () => {
   it('offers every tool by default, each tagged with its toolset', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(65);
+    expect(tools).toHaveLength(66);
     for (const t of tools) expect(TOOLSETS, t.name).toContain(t._meta?.[TOOLSET_META_KEY]);
     expect(client.getInstructions()).not.toMatch(/--toolsets/);
     await client.close();

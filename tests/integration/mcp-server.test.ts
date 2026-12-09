@@ -145,7 +145,7 @@ describe('MCP server over stdio', () => {
     expect(rn.exporterAvailable).toBe(false);
   });
 
-  it('exports Lottie, validates it, previews it with Skottie and matches the engine', async () => {
+  it('exports Lottie, validates, previews and imports it, matching Skottie both ways', async () => {
     const lottie = await call('export_lottie', { target: 'sequence', verifyFrames: 4 });
     expect(lottie.ok, JSON.stringify(lottie.error)).toBe(true);
     expect(fs.existsSync(lottie.data.file)).toBe(true);
@@ -164,6 +164,42 @@ describe('MCP server over stdio', () => {
     expect(preview.ok).toBe(true);
     expect(preview.data.frames).toHaveLength(3);
     expect(preview.images).toBe(1);
+
+    // Import the exported file back as an editable project; it must match Skottie playing the file.
+    const imported = await call('import_lottie', { file: lottie.data.file, dir: 'imported-lottie', verifyFrames: 4 });
+    expect(imported.ok, JSON.stringify(imported.error)).toBe(true);
+    expect(imported.data.verification.passed, JSON.stringify(imported.data.verification?.worst)).toBe(true);
+    expect(imported.data.layerCount).toBeGreaterThan(0);
+    expect(imported.images).toBe(1);
+    expect(fs.existsSync(path.join(ws, 'imported-lottie', 'project.mgm.json'))).toBe(true);
+    expect((await call('import_lottie', { file: lottie.data.file, dir: 'imported-lottie', verify: false })).error?.code).toBe('CONFLICT');
+    const added = await call('import_lottie', { file: lottie.data.file, project: 'imported-lottie', addScene: true, verify: false });
+    expect(added.ok, JSON.stringify(added.error)).toBe(true);
+    expect(added.data.composition).not.toBe(imported.data.composition);
+    const reopened = await call('inspect_project', { project: 'imported-lottie' });
+    expect(reopened.data.scenes).toHaveLength(2);
+
+    // External images are read next to the file, inside the workspace only.
+    const extDir = path.join(ws, 'lottie-with-image');
+    fs.mkdirSync(path.join(extDir, 'images'), { recursive: true });
+    const { PNG } = await import('pngjs');
+    const png = new PNG({ width: 8, height: 8 });
+    png.data.fill(200);
+    fs.writeFileSync(path.join(extDir, 'images', 'dot.png'), PNG.sync.write(png));
+    const withImage = {
+      v: '5.7.4', fr: 24, ip: 0, op: 24, w: 64, h: 64, nm: 'with image', ddd: 0,
+      assets: [{ id: 'image_0', w: 8, h: 8, u: 'images/', p: 'dot.png', e: 0 }, { id: 'image_1', w: 8, h: 8, u: '../../', p: 'outside.png', e: 0 }],
+      layers: [
+        { ddd: 0, ind: 1, ty: 2, nm: 'dot', refId: 'image_0', ks: { a: { a: 0, k: [4, 4] }, p: { a: 0, k: [32, 32] }, s: { a: 0, k: [400, 400] }, r: { a: 0, k: 0 }, o: { a: 0, k: 100 } }, ip: 0, op: 24, st: 0 },
+        { ddd: 0, ind: 2, ty: 2, nm: 'escape', refId: 'image_1', ks: { a: { a: 0, k: [0, 0] }, p: { a: 0, k: [0, 0] }, s: { a: 0, k: [100, 100] }, r: { a: 0, k: 0 }, o: { a: 0, k: 100 } }, ip: 0, op: 24, st: 0 },
+      ],
+    };
+    fs.writeFileSync(path.join(extDir, 'anim.json'), JSON.stringify(withImage));
+    const img = await call('import_lottie', { file: path.join(extDir, 'anim.json'), dir: 'imported-image', verifyFrames: 2 });
+    expect(img.ok, JSON.stringify(img.error)).toBe(true);
+    expect(img.data.images).toHaveLength(1);
+    expect(fs.existsSync(path.join(ws, 'imported-image', img.data.images[0].path))).toBe(true);
+    expect(img.data.omitted.map((n: { feature: string }) => n.feature)).toEqual(['images']);
 
     expect((await call('validate_lottie', { file: '/etc/hosts' })).error?.code).toBe('PATH_OUTSIDE_WORKSPACE');
     const notJson = path.join(ws, 'not-lottie.json');

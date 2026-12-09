@@ -19,7 +19,7 @@ export const INSTRUCTIONS = `Local-first motion graphics engine. Workflow:
 2. Build: add_layer / apply_animation_preset (templates build whole scenes) / animate_text / create_particle_system / animate_character / morph_shape.
 3. Animate: animate_property (whole tracks), add_keyframe, set_easing (named, cubicBezier, spring, steps).
 4. Check cheaply before rendering: preview_scene (contact sheet image), validate_timeline, critique_animation.
-5. render_video (verified with ffprobe, returns a contact sheet). Long renders: wait=false + get_render_progress. For apps and the web, export_lottie writes a Lottie file and checks it frame by frame against the engine.
+5. render_video (verified with ffprobe, returns a contact sheet). Long renders: wait=false + get_render_progress. For apps and the web, export_lottie writes a Lottie file and checks it frame by frame against the engine; import_lottie turns a Lottie file into editable layers.
 Every edit is saved as a revision (restore_project_revision undoes). Destructive tools need confirm: true. Paths must stay inside the authorized workspace.
 list_capabilities lists property paths, easings and renderer support; list_presets lists presets with parameter schemas. The prompts motion-design and lottie-export hold the full working guides.`;
 

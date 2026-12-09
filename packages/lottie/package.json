@@ -1,7 +1,7 @@
 {
   "name": "@motion-graphics-mcp/lottie",
   "version": "0.1.0",
-  "description": "Lottie JSON export, schema validation and headless Skottie rendering for SceneSpec projects",
+  "description": "Lottie JSON export and import, schema validation and headless Skottie rendering for SceneSpec projects",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",

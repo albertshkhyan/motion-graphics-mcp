@@ -68,7 +68,8 @@ function zodMessage(error: z.ZodError): string {
     .join('; ');
 }
 
-function projectIds(project: Project): Set<string> {
+/** Every id used in a project (compositions, layers, scenes, assets): ids are unique project-wide. */
+export function projectIds(project: Project): Set<string> {
   const ids = new Set<string>();
   for (const c of project.compositions) {
     ids.add(c.id);

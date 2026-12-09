@@ -6,7 +6,7 @@ This document explains how motion-graphics-mcp is built so contributors can find
            MCP client (Claude Code, Cursor, …)
                       │ stdio (JSON-RPC)
 ┌─────────────────────▼──────────────────────────────────────────────┐
-│ apps/mcp-server   65 tools · Zod input schemas · {ok,data,warnings,│
+│ apps/mcp-server   66 tools · Zod input schemas · {ok,data,warnings,│
 │                   error} envelope · session (open project, per-dir  │
 │                   lock) · render job queue · activity log           │
 └──────┬───────────────┬───────────────┬──────────────┬──────────────┘
@@ -134,6 +134,19 @@ Verification has two parts:
 - **Pixels.** `verifyLottie` renders frames with Skottie (`canvaskit-wasm`, Skia compiled to WebAssembly, loaded once per process with its console output captured, so it never reaches the MCP stdout channel). It compares them (`compareRgba`) with `svg-raster` renders of a copy of the project without the omitted features.
 
 The pixel comparison also checks the engine: it found that a fully trimmed stroke drew a round-cap dot, and that a blend mode on a matted layer had no effect. Both are fixed in the engine.
+
+## Lottie import (`packages/lottie/src/import.ts`)
+
+`importLottie(json, { name, taken, loadFile })` maps a Lottie file onto SceneSpec compositions. It returns them with the images to write and a report; the `import_lottie` tool adds them to a project. `lottie-eval.ts` evaluates Lottie properties and shapes as players do (old keyframes with `e` values, per-dimension easing, holds, spatial tangents by arc length, rectangles, ellipses and stars built like lottie-web, trim paths with offset and wrapping).
+
+- **Layers.** Every Lottie layer becomes a group with its transform, timing, blend mode and parent; its content sits inside in layer coordinates. A group with one untransformed child is folded into that child, so simple files give simple layers.
+- **Shapes.** A fill or stroke paints every path above it in its group, nested groups included. Each one becomes a shape layer over those paths: a rect or ellipse primitive when it is one, else path data with static group transforms baked in. A fill with the stroke drawn just above it, on the same geometry, shares one layer.
+- **Time.** Container time 0 is the composition's in point; a layer's keyframe at frame `t` is at container frame `st + t·sr`. Precompositions become compositions referenced with `timeScale = 1/sr` and the matching `timeOffset`. Precompositions over 8192 px (the exporter's camera and groups) are inlined as groups, with frame maps composed. Times round down to a microsecond so that a layer or hold keyframe starting on a frame is never a frame late.
+- **Keyframes.** Kept with their bezier easing where SceneSpec evaluates them identically. Otherwise sampled once per frame and simplified: colours (sRGB in Lottie, linear light in the engine), per-dimension easing, separate X/Y position with different keyframes, and paths under animated group transforms or trims that the stroke trim cannot express. Path keyframes use `morph: "direct"` (vertex N to vertex N, as players do).
+- **Masks.** Each mask step is a region that may be negated; De Morgan's laws turn add, subtract, intersect and inverted masks into alpha mattes of the mask shapes themselves.
+- **Report.** Omitted features, approximations and sampled properties are listed with the Lottie layer names.
+
+Import is verified like export, the other way round: `compareWithSkottie` (shared with `verifyLottie`) renders the imported composition with `svg-raster` and the original file with Skottie. Writing the import surfaced an engine precision bug: SVG matrices were rounded to 3 decimals, which shifts content by several pixels at the 10^4 px offsets Lottie precompositions use. Scale and rotation now keep 6 decimals.
 
 ## Agent skills and MCP prompts
 
