@@ -271,9 +271,13 @@ function degenerateLike(sp: Subpath, at: [number, number]): Subpath {
 
 const morphCache = new Map<string, [Subpath[], Subpath[]]>();
 
-/** Prepare two paths for point-to-point interpolation (equal subpath and segment counts, best start alignment). */
-export function prepareMorph(da: string, db: string): [Subpath[], Subpath[]] {
-  const key = `${da}\u0000${db}`;
+/**
+ * Prepare two paths for point-to-point interpolation: equal subpath and segment counts and, with
+ * `align` (the default), the start point and direction of each closed subpath of `db` that moves
+ * least. Without `align`, vertex N of `da` moves to vertex N of `db` (Lottie / After Effects).
+ */
+export function prepareMorph(da: string, db: string, align = true): [Subpath[], Subpath[]] {
+  const key = `${align ? 'a' : 'd'}\u0000${da}\u0000${db}`;
   const cached = morphCache.get(key);
   if (cached) return cached;
   const a = parsePath(da).map((s) => ({ ...s }));
@@ -287,7 +291,7 @@ export function prepareMorph(da: string, db: string): [Subpath[], Subpath[]] {
     const n = Math.max(a[i]!.segs.length, b[i]!.segs.length);
     const sa = subdivideTo(a[i]!, n);
     let sb = subdivideTo(b[i]!, n);
-    if (sa.closed && sb.closed) {
+    if (align && sa.closed && sb.closed) {
       let best = sb;
       let bestCost = Infinity;
       for (const candidate of [sb, reverseSubpath(sb)]) {
@@ -310,11 +314,11 @@ export function prepareMorph(da: string, db: string): [Subpath[], Subpath[]] {
   return [outA, outB];
 }
 
-/** Interpolate between two SVG paths. t may overshoot [0, 1] for elastic/back easings. */
-export function morphPath(da: string, db: string, t: number): string {
+/** Interpolate between two SVG paths. t may overshoot [0, 1] for elastic/back easings. See prepareMorph for `align`. */
+export function morphPath(da: string, db: string, t: number, align = true): string {
   if (t === 0) return da;
   if (t === 1) return db;
-  const [a, b] = prepareMorph(da, db);
+  const [a, b] = prepareMorph(da, db, align);
   const l = (x: number, y: number) => x + (y - x) * t;
   const out: Subpath[] = a.map((sa, i) => {
     const sb = b[i]!;

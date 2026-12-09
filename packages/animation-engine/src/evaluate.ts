@@ -74,11 +74,12 @@ interface EvalState {
 // ---------------------------------------------------------------------------
 
 const morphInterpolator = (a: AnimValue, b: AnimValue, t: number): AnimValue => morphPath(String(a), String(b), t);
+const directMorphInterpolator = (a: AnimValue, b: AnimValue, t: number): AnimValue => morphPath(String(a), String(b), t, false);
 
-function evalTrack(track: Track | undefined, base: AnimValue, kind: ValueKind, time: number): AnimValue {
+function evalTrack(track: Track | undefined, base: AnimValue, kind: ValueKind, time: number, morph: 'auto' | 'direct' = 'auto'): AnimValue {
   if (!track) return base;
   if (track.keyframes.length === 0) return applyModifiers(base, track.modifiers, time, kind);
-  return evaluateTrack(track, time, defaultInterpolator(kind, morphInterpolator), kind) ?? base;
+  return evaluateTrack(track, time, defaultInterpolator(kind, morph === 'direct' ? directMorphInterpolator : morphInterpolator), kind) ?? base;
 }
 
 function clampProp(layer: Layer, property: string, v: number): number {
@@ -195,7 +196,7 @@ function shapeD(layer: Extract<Layer, { type: 'shape' }>, time: number): string 
     case 'star':
       return shapeToPath({ ...s, innerRadius: num(layer, 'shape.innerRadius', s.innerRadius, time), outerRadius: num(layer, 'shape.outerRadius', s.outerRadius, time) });
     case 'path':
-      return String(evalTrack(layer.tracks['shape.d'], s.d, 'path', time));
+      return String(evalTrack(layer.tracks['shape.d'], s.d, 'path', time, s.morph));
   }
 }
 
@@ -337,7 +338,7 @@ function layerContent(state: EvalState, comp: Composition, layer: Layer, time: n
   switch (layer.type) {
     case 'shape': {
       const d = shapeD(layer, time);
-      return [{ kind: 'path', key: `${layer.id}-shape`, matrix: IDENTITY, opacity: 1, blend: 'normal', effects: [], d, fill: color(layer, 'fill', layer.fill, time), stroke: resolveStroke(layer, d, time), fillRule: 'nonzero' }];
+      return [{ kind: 'path', key: `${layer.id}-shape`, matrix: IDENTITY, opacity: 1, blend: 'normal', effects: [], d, fill: color(layer, 'fill', layer.fill, time), stroke: resolveStroke(layer, d, time), fillRule: layer.fillRule }];
     }
     case 'text':
       return textNodes(state, layer, time);
