@@ -30,10 +30,43 @@ jobs:
           cache: npm
 
       # Video output and render verification need FFmpeg and FFprobe (libx264, libvpx-vp9, prores_ks).
-      - name: Install FFmpeg
+      # The Ubuntu mirror can be slow (once 10 minutes for its 66 MB of packages), so the downloaded
+      # .deb files are cached. The key hashes the exact packages and versions apt would install: an
+      # FFmpeg update makes a new cache, and the restore key still supplies the packages that didn't change.
+      - name: List FFmpeg packages
+        id: ffmpeg-packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          echo "hash=$(apt-get install -s --no-install-recommends ffmpeg | grep '^Inst ' | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore FFmpeg packages
+        id: ffmpeg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ runner.os }}-${{ runner.arch }}-${{ steps.ffmpeg-packages.outputs.hash }}
+          restore-keys: ffmpeg-debs-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install FFmpeg
+        run: |
+          debs="$HOME/ffmpeg-debs"
+          mkdir -p "$debs/partial"
+          apt_dir=(-o "Dir::Cache::archives=$debs")
+          sudo apt-get install -y --no-install-recommends "${apt_dir[@]}" -o APT::Keep-Downloaded-Packages=true ffmpeg
+          # Drop packages the mirror no longer has, so the cache doesn't grow with old versions.
+          sudo apt-get autoclean "${apt_dir[@]}"
+          sudo rm -rf "$debs/partial" "$debs/lock"
+          sudo chown -R "$(id -u):$(id -g)" "$debs"
+          ls "$debs"/*.deb | wc -l | xargs echo "Cached .deb files:"
+          ffmpeg -hide_banner -version | head -n 1
+
+      # Saved right away, so a failing test later doesn't throw the download away.
+      - name: Save FFmpeg packages
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ${{ steps.ffmpeg-cache.outputs.cache-primary-key }}
 
       - name: Install dependencies
         run: npm ci
