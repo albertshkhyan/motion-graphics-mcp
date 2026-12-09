@@ -1,7 +1,7 @@
 import opentype from 'opentype.js';
 
 /**
- * A tiny TrueType font of family "Blocky": every ASCII letter and digit is a solid block. It stands in
+ * A tiny OpenType (CFF) font of family "Blocky": every ASCII letter and digit is a solid block. It stands in
  * for a font from elsewhere (not Poppins), so tests can tell which font a player actually used.
  */
 export function blockyFont(style: 'Regular' | 'Bold' = 'Regular'): Buffer {

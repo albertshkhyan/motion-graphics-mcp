@@ -258,19 +258,31 @@ describe('MCP server over stdio', () => {
     };
     fs.mkdirSync(path.join(ws, 'fonts-check'), { recursive: true });
     fs.writeFileSync(path.join(ws, 'fonts-check/text.json'), JSON.stringify(text));
-    fs.writeFileSync(path.join(ws, 'fonts-check/Blocky.ttf'), blockyFont());
+    fs.writeFileSync(path.join(ws, 'fonts-check/Blocky.otf'), blockyFont());
 
     const without = await call('validate_lottie', { file: 'fonts-check/text.json' });
     expect(without.data.fonts).toEqual([{ name: 'B', family: 'Blocky', style: 'Regular', font: null, exactWeight: false }]);
     expect(without.warnings).toEqual([expect.stringMatching(/Font "Blocky" Regular \(B\) is not supplied/)]);
-    const withFont = await call('validate_lottie', { file: 'fonts-check/text.json', fonts: ['fonts-check/Blocky.ttf'] });
+    const withFont = await call('validate_lottie', { file: 'fonts-check/text.json', fonts: ['fonts-check/Blocky.otf'] });
     expect(withFont.data.fonts[0]).toMatchObject({ font: { family: 'Blocky', weight: 400, origin: 'supplied' }, exactWeight: true });
     expect(withFont.warnings ?? []).toEqual([]);
 
-    const preview = await call('preview_lottie', { file: 'fonts-check/text.json', count: 1, fonts: ['fonts-check/Blocky.ttf'] });
+    const preview = await call('preview_lottie', { file: 'fonts-check/text.json', count: 1, fonts: ['fonts-check/Blocky.otf'] });
     expect(preview.ok).toBe(true);
     expect(preview.images).toBe(1);
     expect(preview.data.fonts[0].font.family).toBe('Blocky');
     expect((await call('preview_lottie', { file: 'fonts-check/text.json', count: 1, fonts: ['fonts-check/missing.ttf'] })).error?.code).toBe('NOT_FOUND');
+
+    // Importing the text: the font it uses becomes a font asset, a font it doesn't use is left out.
+    fs.writeFileSync(path.join(ws, 'fonts-check/Other.ttf'), fs.readFileSync(path.join(repo, 'packages/animation-engine/fonts/Poppins-Regular.ttf')));
+    const imported = await call('import_lottie', { file: 'fonts-check/text.json', dir: 'text-imported', fonts: ['fonts-check/Blocky.otf', 'fonts-check/Other.ttf'], verifyFrames: 2 });
+    expect(imported.ok, JSON.stringify(imported.error)).toBe(true);
+    expect(imported.data.fonts).toEqual([{ name: 'B', family: 'Blocky', style: 'Regular', weight: 400, available: true }]);
+    expect(imported.data.fontAssets).toEqual([expect.objectContaining({ family: 'Blocky', weight: 400 })]);
+    expect(imported.warnings).toEqual([expect.stringMatching(/no text in the file uses their family: Other.ttf \(Poppins\)/)]);
+    expect(imported.data.verification.passed).toBe(true);
+    const saved = fs.readFileSync(path.join(ws, 'text-imported/project.mgm.json'), 'utf8');
+    expect(saved).toMatch(/"fontFamily": ?"Blocky"/);
+    expect(saved).toMatch(/"kind": ?"font"/);
   });
 });

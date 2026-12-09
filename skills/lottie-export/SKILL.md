@@ -153,7 +153,8 @@ For a file the user brings (from After Effects/bodymovin, LottieFiles or another
 Reading an import:
 
 - `verification.passed` means the engine's render of the imported composition matches Skottie playing the original file on the sampled frames. Look at the image (engine | Skottie | difference) either way.
-- `omitted` lists what is not in the project, per Lottie layer: text layers, effects, layer styles, repeaters, merge paths, expressions. A failed verification is usually one of these; say which.
+- `omitted` lists what is not in the project, per Lottie layer: text animators, text on a path, effects, layer styles, repeaters, merge paths, expressions. A failed verification is usually one of these; say which.
+- Text becomes editable text layers (one per text document when the text changes over time). `fonts` lists the families it uses; `available: false` means the project lacks the font, so the text keeps the family name but is drawn with Poppins. Ask for the font file and import again with `fonts: [...]` (or add it with `import_asset`). Expected differences, each with a note: tracking (Skottie ignores it), a fill drawn over its stroke, justified text, baseline shift.
 - `approximated` lists simplifications (3D flattened, skew dropped, feathered masks drawn hard, time remapping dropped). A "0-255 colours" note means an old Bodymovin file: colours are read as lottie-web shows them, and verification compares against a copy with scaled colours, because Skottie draws them white.
 - `sampled` lists properties stored once per frame instead of as the file's keyframes (colours, per-dimension easing, paths under animated groups). They look the same but are harder to retime: re-key them with `animate_property` if the user wants to change their timing.
 - Images embedded in the file, or stored next to it inside the workspace, become image assets.

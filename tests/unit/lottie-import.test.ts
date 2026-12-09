@@ -96,12 +96,12 @@ describe('Lottie import', () => {
   it('reports what it cannot import instead of dropping it silently', () => {
     const anim = structuredClone(FIXTURES.primitives!) as { layers: Array<Record<string, unknown>> };
     anim.layers.push(
-      { ddd: 0, ind: 10, ty: 5, nm: 'Title', ks: {}, ip: 0, op: 60, st: 0, t: { d: { k: [] } } },
+      { ddd: 0, ind: 10, ty: 13, nm: 'Camera', ks: {}, ip: 0, op: 60, st: 0 },
       { ddd: 0, ind: 11, ty: 4, nm: 'Glowing', ks: { o: { a: 0, k: 100, x: 'wiggle(2, 10)' } }, ef: [{ ty: 5, nm: 'Glow' }], shapes: [{ ty: 'rp', c: { a: 0, k: 3 } }, { ty: 'rc', p: { a: 0, k: [0, 0] }, s: { a: 0, k: [10, 10] }, r: { a: 0, k: 0 } }, { ty: 'fl', c: { a: 0, k: [1, 1, 1, 1] }, o: { a: 0, k: 100 } }], ip: 0, op: 60, st: 0, bm: 15 },
     );
     const { report } = importLottie(anim);
     const features = (list: typeof report.omitted) => Object.fromEntries(list.map((n) => [n.feature, n.layers]));
-    expect(features(report.omitted)).toEqual({ 'text layers': ['Title'], effects: ['Glowing'], repeater: ['Glowing'] });
+    expect(features(report.omitted)).toEqual({ 'camera layers': ['Camera'], effects: ['Glowing'], repeater: ['Glowing'] });
     expect(features(report.approximated)).toEqual({ expressions: ['Glowing'], 'blend modes': ['Glowing'] });
   });
 
